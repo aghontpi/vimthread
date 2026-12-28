@@ -23,3 +23,11 @@ The default unnamed register is shared by all consumers of the same module insta
 Adapters return snapshots. Recreate the buffer after editing or moving the caret. Tiptap positions follow ProseMirror's document coordinates. Textarea positions are UTF-16 offsets, and motions avoid splitting surrogate pairs.
 
 The adapter uses native textarea editing commands when available and falls back to `setRangeText` plus the update callback. Browser undo behavior varies. Applications should test their supported browsers and keep their existing save and undo policies.
+
+## Source synchronization
+
+The extracted command engine and adapters match the Vim implementation merged into Open Journal main in PR #86, merge commit `723f719ecce33a5adab098399657c7d19e5aea82`. The source includes the structured line-paste fix from `0f21016be1a440afd90d452b3ce91adde9c01f2c`.
+
+The package separates the original module into `index.js`, `lines.js`, `textarea.js`, and `tiptap.js`. The register, word-end, and structured-paste regression tests cover the extracted behavior. Open Journal retains the React keyboard integration and its component tests.
+
+When syncing future changes, compare the merged Vim module and its tests with these files, port the relevant changes, and run both the package checks and the app's frontend tests. Existing release tags remain immutable.
