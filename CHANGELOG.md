@@ -16,7 +16,7 @@ All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
 ### Fixes
 
-- **Rich-text paste** — Keep linewise pastes inside lists, task lists, code blocks, and hard-break paragraphs. Preserve task-item attributes.
+- **Type declarations** — Expose the list-item metadata retained by the rich-text adapter when linewise text is yanked.
 
 ## [0.1.0] - 2026-12-28
 
