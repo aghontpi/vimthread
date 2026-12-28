@@ -10,4 +10,4 @@ The initial setup follows the release practices in [Ad-silence](https://github.c
 
 Both reference projects include GPLv3 license text. This project uses GPL-3.0-only. Review its effect on downstream application distribution before a public npm release.
 
-The name `modalstitch` was selected after checking GitHub repository names and the unscoped npm registry name on 2026-12-28. Those checks found no matching GitHub repositories and the npm registry returned 404. Availability can change.
+The name `vimthread` was selected after checking GitHub repository names and the unscoped npm registry on 2026-12-28. The search returned no matching GitHub repositories and the npm registry returned 404. Availability can change. Releases before v0.2.0 used the name Modalstitch.

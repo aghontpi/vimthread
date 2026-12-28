@@ -2,6 +2,22 @@
 
 All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
+## [0.2.0] - 2026-12-28
+
+**_Experimental release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**
+
+### Added
+
+- **Project identity** — Introduce the Vimthread name and package entry points.
+
+### Updates
+
+- **Documentation** — Update installation, integration, and release instructions for the new name.
+
+### Fixes
+
+- **Package references** — Align package metadata and TypeScript examples with the new package name.
+
 ## [0.1.1] - 2026-12-28
 
 **_Experimental patch release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**

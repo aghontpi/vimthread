@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
-import { isSelectionCommand, normalKey, visualKey, type VimRegister, type VisualState } from "modalstitch";
-import { rawBuffer } from "modalstitch/textarea";
-import { richBuffer } from "modalstitch/tiptap";
+import { isSelectionCommand, normalKey, visualKey, type VimRegister, type VisualState } from "vimthread";
+import { rawBuffer } from "vimthread/textarea";
+import { richBuffer } from "vimthread/tiptap";
 
 declare const input: HTMLTextAreaElement;
 declare const editor: Editor;

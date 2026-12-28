@@ -1,6 +1,6 @@
 {
-  "name": "modalstitch",
-  "version": "0.1.1",
+  "name": "vimthread",
+  "version": "0.2.0",
   "description": "Vim-style modal editing commands for textareas and Tiptap editors.",
   "type": "module",
   "license": "GPL-3.0-only",
@@ -8,10 +8,10 @@
   "author": "aghontpi",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aghontpi/modalstitch.git"
+    "url": "git+https://github.com/aghontpi/vimthread.git"
   },
-  "homepage": "https://github.com/aghontpi/modalstitch#readme",
-  "bugs": "https://github.com/aghontpi/modalstitch/issues",
+  "homepage": "https://github.com/aghontpi/vimthread#readme",
+  "bugs": "https://github.com/aghontpi/vimthread/issues",
   "keywords": [
     "vim",
     "modal-editing",

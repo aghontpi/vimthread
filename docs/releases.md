@@ -14,7 +14,7 @@ The release workflow refuses to create a duplicate release. If a release already
 
 ## Verify a download
 
-Download `modalstitch-X.Y.Z.tgz` and `SHA256SUMS-vX.Y.Z.txt` from the same release. In the download directory run
+Download `vimthread-X.Y.Z.tgz` and `SHA256SUMS-vX.Y.Z.txt` from the same release. In the download directory run
 
 ```sh
 shasum -a 256 -c SHA256SUMS-vX.Y.Z.txt
@@ -26,10 +26,10 @@ The tarball and tag are unsigned. Checksums provide integrity verification witho
 
 Publishing makes the selected package contents available to the configured registry. Review the license, package contents, repository links, and name availability first. The unscoped name can be claimed by another publisher at any time.
 
-When public publication is authorized, remove `private: true` in a reviewed change, update the version and release notes as appropriate, and run the checks again. Authenticate to the intended registry with an account authorized for `modalstitch`. Inspect `npm pack --dry-run` and publish the reviewed version with
+When public publication is authorized, remove `private: true` in a reviewed change, update the version and release notes as appropriate, and run the checks again. Authenticate to the intended registry with an account authorized for `vimthread`. Inspect `npm pack --dry-run` and publish the reviewed version with
 
 ```sh
 npm publish --access public
 ```
 
-No npm token is stored in this repository. Prefer npm trusted publishing when configured for the repository and registry account. Verify the published version with `npm view modalstitch version` and install it in a clean consumer before updating Open Journal's dependency.
+No npm token is stored in this repository. Prefer npm trusted publishing when configured for the repository and registry account. Verify the published version with `npm view vimthread version` and install it in a clean consumer before updating Open Journal's dependency.

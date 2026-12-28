@@ -1,10 +1,12 @@
-# Modalstitch
+# Vimthread
 
 Vim-style editing commands for textareas and Tiptap editors.
 
-Modalstitch provides a small command engine, a textarea adapter, and a Tiptap adapter. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
+Vimthread is an independent project inspired by Vim.
 
-**Status** — Experimental, version 0.1.1. The API may change before 1.0. The GitHub repository is private and the package has not been published to the npm registry.
+Vimthread provides a small command engine, a textarea adapter, and a Tiptap adapter. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
+
+**Status** — Experimental, version 0.2.0. The API may change before 1.0. The GitHub repository is private and the package has not been published to the npm registry.
 
 ## Requirements
 
@@ -14,13 +16,13 @@ Modalstitch provides a small command engine, a textarea adapter, and a Tiptap ad
 
 ## Install
 
-For a private release, download `modalstitch-0.1.1.tgz` from the [v0.1.1 release](https://github.com/aghontpi/modalstitch/releases/tag/v0.1.1), then run
+For a private release, download `vimthread-0.2.0.tgz` from the [v0.2.0 release](https://github.com/aghontpi/vimthread/releases/tag/v0.2.0), then run
 
 ```sh
-npm install ./modalstitch-0.1.1.tgz
+npm install ./vimthread-0.2.0.tgz
 ```
 
-The npm registry package is prepared for a future release. Once published, install it with `npm install modalstitch`. See [release instructions](docs/releases.md) for the publishing process.
+The npm registry package is prepared for a future release. Once published, install it with `npm install vimthread`. See [release instructions](docs/releases.md) for the publishing process.
 
 ## Commands
 
@@ -39,8 +41,8 @@ Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distingui
 ## Use a textarea
 
 ```js
-import { isSelectionCommand, normalKey, visualKey } from "modalstitch";
-import { rawBuffer } from "modalstitch/textarea";
+import { isSelectionCommand, normalKey, visualKey } from "vimthread";
+import { rawBuffer } from "vimthread/textarea";
 
 const register = {};
 let pending = null;
@@ -80,8 +82,8 @@ Here `input` is an `HTMLTextAreaElement` and `saveDraft` is your application cal
 ## Use Tiptap
 
 ```js
-import { normalKey, visualKey } from "modalstitch";
-import { richBuffer } from "modalstitch/tiptap";
+import { normalKey, visualKey } from "vimthread";
+import { richBuffer } from "vimthread/tiptap";
 
 const current = richBuffer(editor);
 const register = {};
