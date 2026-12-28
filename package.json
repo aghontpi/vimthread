@@ -1,0 +1,80 @@
+{
+  "name": "modalstitch",
+  "version": "0.1.0",
+  "description": "Vim-style modal editing commands for textareas and Tiptap editors.",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "author": "aghontpi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aghontpi/modalstitch.git"
+  },
+  "homepage": "https://github.com/aghontpi/modalstitch#readme",
+  "bugs": "https://github.com/aghontpi/modalstitch/issues",
+  "keywords": [
+    "vim",
+    "modal-editing",
+    "tiptap",
+    "textarea",
+    "editor"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./textarea": {
+      "types": "./src/textarea.d.ts",
+      "import": "./src/textarea.js"
+    },
+    "./tiptap": {
+      "types": "./src/tiptap.d.ts",
+      "import": "./src/tiptap.js"
+    }
+  },
+  "types": "./src/index.d.ts",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "docs",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "check": "npm run format:check && npm run typecheck && npm test",
+    "pack:check": "node scripts/check-package.js"
+  },
+  "peerDependencies": {
+    "@tiptap/pm": "^3.14.0",
+    "@tiptap/core": "^3.14.0"
+  },
+  "peerDependenciesMeta": {
+    "@tiptap/pm": {
+      "optional": true
+    },
+    "@tiptap/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tiptap/core": "3.14.0",
+    "@tiptap/pm": "3.14.0",
+    "@tiptap/starter-kit": "3.14.0",
+    "jsdom": "28.1.0",
+    "prettier": "3.4.2",
+    "typescript": "5.9.3",
+    "vitest": "4.0.18"
+  }
+}

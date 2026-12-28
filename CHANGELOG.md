@@ -1,0 +1,32 @@
+# Changelog
+
+All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
+
+## [0.1.0] - 2026-12-28
+
+**_Experimental initial release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**
+
+### Added
+
+- **Command engine** — Extracts Vim-style motions, editing operators, visual selection, and an unnamed register.
+- **Editor adapters** — Adds standalone textarea and Tiptap adapters with TypeScript declarations.
+- **Release checks** — Adds tests, package validation, CI, and a manual GitHub release workflow.
+
+### Updates
+
+- **Integration** — Documents how Open Journal can replace its local Vim module with package imports.
+
+### Fixes
+
+- **Word end** — Handles `e`, `ve`, `de`, and `ye` through the final character of a word.
+- **Paste** — Restores linewise and characterwise pastes after delete or yank in both adapters.
+
+### Security
+
+The package does not send document content over the network. The Git tag and npm tarball are unsigned. The release includes a SHA-256 checksum.
+
+### Download
+
+Install `modalstitch-0.1.0.tgz` from the private GitHub release with `npm install ./modalstitch-0.1.0.tgz`. Verify it using `SHA256SUMS-v0.1.0.txt`.
+
+This is the first release, so no previous-tag comparison is available.

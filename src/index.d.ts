@@ -1,0 +1,65 @@
+/** A row in the editor's native position coordinates. End is exclusive. */
+export interface VimLine {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface RegisterText {
+  text: string;
+  /** Serialized ProseMirror slice, when the source was a rich editor. */
+  slice?: unknown;
+}
+
+export interface VimRegister {
+  text?: string;
+  linewise?: boolean;
+  lines?: RegisterText[];
+  slice?: unknown;
+}
+
+/** An adapter snapshots positions and supplies editing operations. Recreate it after each key. */
+export interface VimBuffer {
+  lines: VimLine[];
+  cursor: number;
+  from: number;
+  to: number;
+  move(position: number): void;
+  select(from: number, to: number): void;
+  remove(from: number, to: number): void;
+  open(): void;
+  undo(): void;
+  read(from: number, to: number): RegisterText;
+  pasteText(position: number, entry: RegisterText): number;
+  pasteLines(line: VimLine, entry: VimRegister & { lines: RegisterText[] }, before: boolean): number;
+}
+
+export interface VisualState {
+  anchor: number;
+  head: number;
+  linewise: boolean;
+  pending?: string | null;
+}
+
+export type NormalResult = "normal" | "insert" | "g" | "d" | "y" | "dg" | "yg";
+
+/** Default shared register. Supply your own object to isolate editor sessions. */
+export const vimRegister: VimRegister;
+
+/** Handle one key in Normal mode. Pass the previous pending result on the next call. */
+export function normalKey(
+  buffer: VimBuffer,
+  key: string,
+  pending?: string | null,
+  register?: VimRegister,
+): NormalResult;
+
+/** Handle one key in Visual mode. A null result exits Visual mode. */
+export function visualKey(
+  buffer: VimBuffer,
+  key: string,
+  previous?: VisualState | null,
+  register?: VimRegister,
+): VisualState | null;
+
+export function isSelectionCommand(buffer: VimBuffer, key: string): boolean;

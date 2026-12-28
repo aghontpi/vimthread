@@ -1,0 +1,105 @@
+# Modalstitch
+
+Vim-style editing commands for textareas and Tiptap editors.
+
+Modalstitch provides a small command engine, a textarea adapter, and a Tiptap adapter. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
+
+**Status** — Experimental, version 0.1.0. The API may change before 1.0. The GitHub repository is private and the package has not been published to the npm registry.
+
+## Requirements
+
+- Node.js 22 or later for development and packaging.
+- A modern browser with Unicode regular expressions and the ES2023 array methods.
+- Tiptap 3.14 or later in the 3.x series when using the Tiptap adapter. Install `@tiptap/core` and `@tiptap/pm` with the same version as your editor.
+
+## Install
+
+For a private release, download `modalstitch-0.1.0.tgz` from the [v0.1.0 release](https://github.com/aghontpi/modalstitch/releases/tag/v0.1.0), then run
+
+```sh
+npm install ./modalstitch-0.1.0.tgz
+```
+
+The npm registry package is prepared for a future release. Once published, install it with `npm install modalstitch`. See [release instructions](docs/releases.md) for the publishing process.
+
+## Commands
+
+| Keys                                      | Behavior                                                     |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `h j k l`, `0`, `$`, `w b e`, `gg G`      | Move through characters, lines, and words                    |
+| `i a I A o O`                             | Enter Insert mode, optionally opening a line                 |
+| `x`, `dd`, `dw`, `de`, `d$`               | Delete characters, lines, or motion ranges                   |
+| `yy`, `yw`, `ye`, `y$`                    | Yank lines or motion ranges                                  |
+| `p P`                                     | Paste after or before the cursor, or below or above the line |
+| `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
+| `u`                                       | Undo in the underlying editor when supported                 |
+
+Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, macros, and a system clipboard integration are currently outside the API. Raw textarea undo depends on browser support for native editing commands.
+
+## Use a textarea
+
+```js
+import { isSelectionCommand, normalKey, visualKey } from "modalstitch";
+import { rawBuffer } from "modalstitch/textarea";
+
+const register = {};
+let pending = null;
+let visual = null;
+let inserting = false;
+const buffer = () => rawBuffer(input, (value) => saveDraft(value));
+
+input.addEventListener("keydown", (event) => {
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (inserting) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      inserting = false;
+    }
+    return;
+  }
+  if (event.key !== "Escape" && event.key.length !== 1 && !["Delete", "Backspace"].includes(event.key)) return;
+  event.preventDefault();
+  const current = buffer();
+  if (visual || isSelectionCommand(current, event.key)) {
+    visual = visualKey(current, event.key, visual, register);
+    pending = null;
+    return;
+  }
+  if (event.key === "Escape") {
+    pending = null;
+    return;
+  }
+  const result = normalKey(current, event.key, pending, register);
+  inserting = result === "insert";
+  pending = result === "normal" || inserting ? null : result;
+});
+```
+
+Here `input` is an `HTMLTextAreaElement` and `saveDraft` is your application callback. In a controlled UI, update the component state in the callback. Create a fresh buffer for each key because positions are snapshots. Add focus and selection handling appropriate to your UI.
+
+## Use Tiptap
+
+```js
+import { normalKey, visualKey } from "modalstitch";
+import { richBuffer } from "modalstitch/tiptap";
+
+const current = richBuffer(editor);
+const register = {};
+const pending = normalKey(current, "e", null, register);
+```
+
+Use the same mode and key handling as the textarea example, replacing the buffer factory with `() => richBuffer(editor)`. In Tiptap, intercept keys before the editor's default handlers and allow ordinary typing in Insert mode. See [the integration guide](docs/integration.md) for migration details and adapter behavior.
+
+## Development
+
+```sh
+npm ci
+npm run check
+npm run pack:check
+```
+
+The package ships ESM source and TypeScript declarations directly. Tests exercise both adapters with real Tiptap documents and textarea selections. See [contributing](CONTRIBUTING.md), [release instructions](docs/releases.md), and [the changelog](CHANGELOG.md).
+
+## License
+
+GPL-3.0-only. See [LICENSE](LICENSE). Review the license obligations before distributing an application that incorporates this package.
