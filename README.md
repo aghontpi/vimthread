@@ -4,7 +4,7 @@ Vim-style editing commands for textareas and Tiptap editors.
 
 Modalstitch provides a small command engine, a textarea adapter, and a Tiptap adapter. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
-**Status** — Experimental, version 0.1.0. The API may change before 1.0. The GitHub repository is private and the package has not been published to the npm registry.
+**Status** — Experimental, version 0.1.1. The API may change before 1.0. The GitHub repository is private and the package has not been published to the npm registry.
 
 ## Requirements
 
@@ -14,10 +14,10 @@ Modalstitch provides a small command engine, a textarea adapter, and a Tiptap ad
 
 ## Install
 
-For a private release, download `modalstitch-0.1.0.tgz` from the [v0.1.0 release](https://github.com/aghontpi/modalstitch/releases/tag/v0.1.0), then run
+For a private release, download `modalstitch-0.1.1.tgz` from the [v0.1.1 release](https://github.com/aghontpi/modalstitch/releases/tag/v0.1.1), then run
 
 ```sh
-npm install ./modalstitch-0.1.0.tgz
+npm install ./modalstitch-0.1.1.tgz
 ```
 
 The npm registry package is prepared for a future release. Once published, install it with `npm install modalstitch`. See [release instructions](docs/releases.md) for the publishing process.

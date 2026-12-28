@@ -2,6 +2,22 @@
 
 All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
+## [0.1.1] - 2026-12-28
+
+**_Experimental patch release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**
+
+### Added
+
+- **Structure tests** — Cover list items, checked task items, hard breaks, and code blocks.
+
+### Updates
+
+- **Integration** — Update the Open Journal migration guide to use version 0.1.1.
+
+### Fixes
+
+- **Rich-text paste** — Keep linewise pastes inside lists, task lists, code blocks, and hard-break paragraphs. Preserve task-item attributes.
+
 ## [0.1.0] - 2026-12-28
 
 **_Experimental initial release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**

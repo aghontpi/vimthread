@@ -9,6 +9,8 @@ export interface RegisterText {
   text: string;
   /** Serialized ProseMirror slice, when the source was a rich editor. */
   slice?: unknown;
+  /** List item information retained by the rich-text adapter. */
+  item?: { type: string; attrs: Record<string, unknown> } | null;
 }
 
 export interface VimRegister {
@@ -16,6 +18,8 @@ export interface VimRegister {
   linewise?: boolean;
   lines?: RegisterText[];
   slice?: unknown;
+  /** List item information retained by the rich-text adapter. */
+  item?: { type: string; attrs: Record<string, unknown> } | null;
 }
 
 /** An adapter snapshots positions and supplies editing operations. Recreate it after each key. */

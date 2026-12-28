@@ -4,7 +4,7 @@ Modalstitch originated in Open Journal's Vim editor. Its API matches the origina
 
 ## Install and replace the local module
 
-After downloading the private release tarball, add it to the application's dependency management process. Once the npm package is published, use `modalstitch@0.1.0` and commit the application's lockfile. Private GitHub URLs require credentials in every build environment, so avoid putting tokens in dependency URLs.
+After downloading the private release tarball, add it to the application's dependency management process. Once the npm package is published, use `modalstitch@0.1.1` and commit the application's lockfile. Private GitHub URLs require credentials in every build environment, so avoid putting tokens in dependency URLs.
 
 Replace the implementation of the application's `TiptapEditor/vim.js` with these re-exports, retaining the local import path while migrating.
 

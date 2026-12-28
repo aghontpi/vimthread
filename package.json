@@ -1,6 +1,6 @@
 {
   "name": "modalstitch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vim-style modal editing commands for textareas and Tiptap editors.",
   "type": "module",
   "license": "GPL-3.0-only",
@@ -57,8 +57,8 @@
     "pack:check": "node scripts/check-package.js"
   },
   "peerDependencies": {
-    "@tiptap/pm": "^3.14.0",
-    "@tiptap/core": "^3.14.0"
+    "@tiptap/core": "^3.14.0",
+    "@tiptap/pm": "^3.14.0"
   },
   "peerDependenciesMeta": {
     "@tiptap/pm": {
@@ -70,6 +70,9 @@
   },
   "devDependencies": {
     "@tiptap/core": "3.14.0",
+    "@tiptap/extension-list": "3.14.0",
+    "@tiptap/extension-task-item": "3.14.0",
+    "@tiptap/extension-task-list": "3.14.0",
     "@tiptap/pm": "3.14.0",
     "@tiptap/starter-kit": "3.14.0",
     "jsdom": "28.1.0",
