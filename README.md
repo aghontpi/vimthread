@@ -1,5 +1,10 @@
 # Vimthread
 
+[![npm](https://img.shields.io/npm/v/vimthread)](https://www.npmjs.com/package/vimthread)
+[![CI](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v0.3.0-blue)](https://github.com/aghontpi/vimthread/releases/tag/v0.3.0)
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+
 Vim-style editing commands for textareas and Tiptap editors.
 
 Vimthread is an independent project inspired by Vim.

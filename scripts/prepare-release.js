@@ -16,8 +16,8 @@ const hash = createHash("sha256")
   .digest("hex");
 writeFileSync(join(directory, `SHA256SUMS-${tag}.txt`), `${hash}  ${packed.filename}\n`);
 const notes = readFileSync(`changelog/${tag}.md`, "utf8").trimEnd();
-writeFileSync(
-  join(directory, "release-notes.md"),
-  `${notes}\n\n#### SHA-256\n\n\n\`\`\`text\n${hash}  ${packed.filename}\n\`\`\`\n`,
-);
+const checksum = `#### SHA-256\n\n\`\`\`text\n${hash}  ${packed.filename}\n\`\`\``;
+const comparison = notes.match(/^\*\*Full Changelog\*\*: .+$/m)?.[0];
+const body = comparison ? notes.replace(comparison, "").trimEnd() : notes;
+writeFileSync(join(directory, "release-notes.md"), [body, checksum, comparison].filter(Boolean).join("\n\n") + "\n");
 console.log(`Prepared ${pkg.name}@${pkg.version} in ${directory}`);
