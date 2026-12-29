@@ -5,7 +5,11 @@
 [![Release](https://img.shields.io/badge/release-v0.3.0-blue)](https://github.com/aghontpi/vimthread/releases/tag/v0.3.0)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-Vim-style editing commands for textareas and Tiptap editors.
+> **Lightweight Vim-style editing for textareas and Tiptap editors.**
+>
+> The command engine and both adapters total **5.18 KiB gzipped**, excluding editor dependencies.
+>
+> **60 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
@@ -69,6 +73,20 @@ Linewise commands preserve task checkboxes, nested items, marks, and compatible 
 
 Click inside the textarea. It starts in Normal mode. Press `i` to type, `Escape` to return to Normal mode, `yy` then `p` to duplicate a line, or `dd` then `p` to move it. See the [HTML guide](docs/html.md) for embedding instructions.
 
+## Use Vimthread in React
+
+After `npm install vimthread`, copy [VimTextarea.jsx](docs/VimTextarea.jsx) into your React app and render it like this
+
+```jsx
+import VimTextarea from "./VimTextarea.jsx";
+
+export default function App() {
+  return <VimTextarea initialText={"First line\nSecond line"} />;
+}
+```
+
+The component keeps a separate register for each editor and shows the active mode. See the [React guide](docs/react.md) for the full component, saving changes, and using Tiptap with React.
+
 ## Use a textarea with npm
 
 ```js
@@ -122,6 +140,20 @@ const pending = normalKey(current, "e", null, register);
 ```
 
 Use the same mode and key handling as the textarea example, replacing the buffer factory with `() => richBuffer(editor)`. In Tiptap, intercept keys before the editor's default handlers and allow ordinary typing in Insert mode. See [the integration guide](docs/integration.md) for migration details and adapter behavior.
+
+## Test coverage
+
+The [60 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally.
+
+| Area                                     | What the tests verify                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Word motions](tests/end-motion.test.js) | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
+| [Registers](tests/register.test.js)      | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
+| [Rich text](tests/structure.test.js)     | Lists, task checkboxes, hard breaks, and code blocks                                                    |
+| [Task editing](tests/taskPaste.test.js)  | Nested tasks, checked states, and deleting the last task in a list                                      |
+| [Custom schemas](tests/schema.test.js)   | List numbering, custom attributes, inline marks, and embedded nodes                                     |
+
+The [React example](docs/react.md) was checked separately with React 19 for mode changes, draft updates, isolated registers, `yyp`, and `ddp`.
 
 ## Development
 
