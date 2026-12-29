@@ -6,7 +6,7 @@ Vimthread is an independent project inspired by Vim.
 
 Vimthread provides a small command engine, a textarea adapter, and a Tiptap adapter. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
-**Status** — Experimental, version 0.2.0. The API may change before 1.0. The GitHub repository is private and the package has not been published to the npm registry.
+**Status** — Experimental, version 0.3.0. The API may change before 1.0. The GitHub repository is private.
 
 ## Requirements
 
@@ -16,13 +16,13 @@ Vimthread provides a small command engine, a textarea adapter, and a Tiptap adap
 
 ## Install
 
-For a private release, download `vimthread-0.2.0.tgz` from the [v0.2.0 release](https://github.com/aghontpi/vimthread/releases/tag/v0.2.0), then run
+For the previous private release, download `vimthread-0.2.0.tgz` from the [v0.2.0 release](https://github.com/aghontpi/vimthread/releases/tag/v0.2.0), then run
 
 ```sh
 npm install ./vimthread-0.2.0.tgz
 ```
 
-The npm registry package is prepared for a future release. Once published, install it with `npm install vimthread`. See [release instructions](docs/releases.md) for the publishing process.
+Install the published package with `npm install vimthread`. See [release instructions](docs/releases.md) for the publishing process.
 
 ## Commands
 
@@ -36,7 +36,11 @@ The npm registry package is prepared for a future release. Once published, insta
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
 | `u`                                       | Undo in the underlying editor when supported                 |
 
-Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, macros, and a system clipboard integration are currently outside the API. Raw textarea undo depends on browser support for native editing commands.
+Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, and macros are currently outside the API. Raw textarea undo depends on browser support for native editing commands.
+
+## Structured editing
+
+Linewise commands preserve task checkboxes, nested items, marks, and compatible custom blocks. With a Markdown parser and serializer in editor storage, the adapters can transfer structured lines between Tiptap and a textarea. For native task copy and paste, wire the optional `copyTaskSelection` and `pasteTaskClipboard` helpers from `vimthread/tiptap` into your editor's DOM event handlers.
 
 ## Use a textarea
 

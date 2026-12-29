@@ -6,20 +6,33 @@ export interface VimLine {
 }
 
 export interface RegisterText {
+  raw?: boolean;
+  structure?: {
+    kind: "item" | "block";
+    node: Record<string, unknown>;
+    container: { type: string; attrs: Record<string, unknown> } | null;
+    end: number;
+    offset: number;
+    markdown?: string;
+  } | null;
   text: string;
   /** Serialized ProseMirror slice, when the source was a rich editor. */
   slice?: unknown;
   /** List item information retained by the rich-text adapter. */
-  item?: { type: string; attrs: Record<string, unknown> } | null;
+  item?: {
+    type: string;
+    attrs: Record<string, unknown>;
+    raw?: boolean;
+    markdown?: string;
+    title?: string;
+    node?: unknown;
+  } | null;
 }
 
-export interface VimRegister {
+export interface VimRegister extends Partial<RegisterText> {
   text?: string;
   linewise?: boolean;
   lines?: RegisterText[];
-  slice?: unknown;
-  /** List item information retained by the rich-text adapter. */
-  item?: { type: string; attrs: Record<string, unknown> } | null;
 }
 
 /** An adapter snapshots positions and supplies editing operations. Recreate it after each key. */
@@ -30,6 +43,7 @@ export interface VimBuffer {
   to: number;
   move(position: number): void;
   select(from: number, to: number): void;
+  removeStructures?(rows: VimLine[]): boolean;
   remove(from: number, to: number): void;
   open(): void;
   undo(): void;

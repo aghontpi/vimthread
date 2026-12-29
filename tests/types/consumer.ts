@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { isSelectionCommand, normalKey, visualKey, type VimRegister, type VisualState } from "vimthread";
 import { rawBuffer } from "vimthread/textarea";
-import { richBuffer } from "vimthread/tiptap";
+import { copyTaskSelection, pasteTaskClipboard, richBuffer } from "vimthread/tiptap";
 
 declare const input: HTMLTextAreaElement;
 declare const editor: Editor;
@@ -14,3 +14,8 @@ visual = visualKey(rich, "e", visual, register);
 isSelectionCommand(raw, "v");
 normalKey(raw, "d", pending, register);
 void visual;
+
+declare const event: ClipboardEvent;
+copyTaskSelection(editor.view, event);
+pasteTaskClipboard(editor.view, event);
+register.lines?.[0].structure?.markdown;

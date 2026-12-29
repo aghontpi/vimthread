@@ -2,6 +2,24 @@
 
 All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
+## [0.3.0] - 2026-12-30
+
+**_Experimental release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**
+
+### Added
+
+- **Clipboard** — Export optional task copy and paste helpers with TypeScript declarations.
+
+### Updates
+
+- **Registers** — Preserve nested content, marks and custom schema attributes across linewise edits and Markdown transfers.
+- **Packaging** — Target the public npm registry and run validation before publication.
+
+### Fixes
+
+- **Task deletion** — Delete complete items with `dd` and position the caret on a remaining item.
+- **Paste** — Restore copied or deleted tasks with their checkboxes and children intact.
+
 ## [0.2.0] - 2026-12-28
 
 **_Experimental release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**

@@ -1,6 +1,6 @@
 # Releases
 
-The GitHub repository and initial release are private. The npm package has not been published. The `private` field in `package.json` prevents accidental publication.
+The GitHub repository and initial release are private. Version 0.3.0 targets the public npm registry. The prepublishOnly script runs the package checks before publication.
 
 ## Prepare a version
 
@@ -26,10 +26,10 @@ The tarball and tag are unsigned. Checksums provide integrity verification witho
 
 Publishing makes the selected package contents available to the configured registry. Review the license, package contents, repository links, and name availability first. The unscoped name can be claimed by another publisher at any time.
 
-When public publication is authorized, remove `private: true` in a reviewed change, update the version and release notes as appropriate, and run the checks again. Authenticate to the intended registry with an account authorized for `vimthread`. Inspect `npm pack --dry-run` and publish the reviewed version with
+When public publication is authorized, verify the version and release notes, then run `npm publish --dry-run --access public`. Authenticate to the intended registry with an account authorized for `vimthread`. Inspect `npm pack --dry-run` and publish the reviewed version with
 
 ```sh
 npm publish --access public
 ```
 
-No npm token is stored in this repository. Prefer npm trusted publishing when configured for the repository and registry account. Verify the published version with `npm view vimthread version` and install it in a clean consumer before updating Open Journal's dependency.
+No npm token is stored in this repository. Prefer npm trusted publishing when configured for the repository and registry account. Verify the published version with `npm view vimthread version` and install it in a clean consumer before updating OpenTasks's dependency.

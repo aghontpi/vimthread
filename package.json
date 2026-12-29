@@ -1,10 +1,13 @@
 {
   "name": "vimthread",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Vim-style modal editing commands for textareas and Tiptap editors.",
   "type": "module",
   "license": "GPL-3.0-only",
-  "private": true,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "author": "aghontpi",
   "repository": {
     "type": "git",
@@ -54,7 +57,8 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "check": "npm run format:check && npm run typecheck && npm test",
-    "pack:check": "node scripts/check-package.js"
+    "pack:check": "node scripts/check-package.js",
+    "prepublishOnly": "npm run check && npm run pack:check"
   },
   "peerDependencies": {
     "@tiptap/core": "^3.14.0",
