@@ -11,8 +11,6 @@ Vimthread is an independent project inspired by Vim.
 
 Vimthread is a lightweight command engine with separate textarea and Tiptap adapters. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
-**Status** — Experimental, version 0.3.0. The API may change before 1.0. The GitHub repository is private.
-
 ## Bundle size
 
 The full Vimthread bundle is **14,091 bytes minified** and **5,304 bytes gzipped** (5.18 KiB). Import only the adapter you use.
@@ -41,13 +39,11 @@ gzip -9c /tmp/vimthread.min.js | wc -c
 
 ## Install
 
-For the previous private release, download `vimthread-0.2.0.tgz` from the [v0.2.0 release](https://github.com/aghontpi/vimthread/releases/tag/v0.2.0), then run
-
 ```sh
-npm install ./vimthread-0.2.0.tgz
+npm install vimthread
 ```
 
-Install the published package with `npm install vimthread`. See [release instructions](docs/releases.md) for the publishing process.
+For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vimthread/releases) and [checksum instructions](docs/releases.md).
 
 ## Commands
 

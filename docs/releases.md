@@ -1,6 +1,6 @@
 # Releases
 
-The GitHub repository and initial release are private. Version 0.3.0 targets the public npm registry. The prepublishOnly script runs the package checks before publication.
+Vimthread is available on GitHub and the public npm registry. The prepublishOnly script runs the package checks before publication.
 
 ## Prepare a version
 
@@ -29,6 +29,7 @@ Publishing makes the selected package contents available to the configured regis
 When public publication is authorized, verify the version and release notes, then run `npm publish --dry-run --access public`. Authenticate to the intended registry with an account authorized for `vimthread`. Inspect `npm pack --dry-run` and publish the reviewed version with
 
 ```sh
+npm ci --include=dev
 npm publish --access public
 ```
 

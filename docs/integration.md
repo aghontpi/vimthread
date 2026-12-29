@@ -4,7 +4,7 @@ Vimthread originated in OpenTasks's Vim editor. Its API matches the original com
 
 ## Install and replace the local module
 
-After downloading the private release tarball, add it to the application's dependency management process. Once the npm package is published, use `vimthread@0.3.0` and commit the application's lockfile. Private GitHub URLs require credentials in every build environment, so avoid putting tokens in dependency URLs.
+Install the published package with `pnpm add --save-exact vimthread@0.3.0` in the OpenTasks frontend and commit the updated lockfile.
 
 Replace the implementation of the application's `TiptapEditor/vim.js` with these re-exports, retaining the local import path while migrating.
 
