@@ -9,9 +9,29 @@ Vim-style editing commands for textareas and Tiptap editors.
 
 Vimthread is an independent project inspired by Vim.
 
-Vimthread provides a small command engine, a textarea adapter, and a Tiptap adapter. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
+Vimthread is a lightweight command engine with separate textarea and Tiptap adapters. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
 **Status** — Experimental, version 0.3.0. The API may change before 1.0. The GitHub repository is private.
+
+## Bundle size
+
+The full Vimthread bundle is **14,091 bytes minified** and **5,304 bytes gzipped** (5.18 KiB). Import only the adapter you use.
+
+| Entry points           | Minified | Gzipped |
+| ---------------------- | -------: | ------: |
+| Command engine         |  5,250 B | 2,123 B |
+| Engine + textarea      |  6,307 B | 2,580 B |
+| Engine + Tiptap        | 13,130 B | 4,944 B |
+| Engine + both adapters | 14,091 B | 5,304 B |
+
+Measured on v0.3.0 with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
+
+```sh
+printf '%s\n' 'export * from "./src/index.js";' 'export * from "./src/textarea.js";' 'export * from "./src/tiptap.js";' |
+  npx --yes esbuild@0.28.2 --bundle --format=esm --platform=browser --target=es2023 --minify '--external:@tiptap/*' > /tmp/vimthread.min.js
+wc -c < /tmp/vimthread.min.js
+gzip -9c /tmp/vimthread.min.js | wc -c
+```
 
 ## Requirements
 
