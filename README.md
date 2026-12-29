@@ -9,7 +9,7 @@
 >
 > The command engine and both adapters total **5.30 kB gzipped**, excluding editor dependencies.
 >
-> **60 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
+> **74 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
@@ -37,7 +37,7 @@ gzip -9c /tmp/vimthread.min.js | wc -c
 
 ## Requirements
 
-- Node.js 22 or later for development and packaging.
+- Node.js 22.13 or later in the 22.x series, or Node.js 24 or later, for development and packaging.
 - A modern browser with Unicode regular expressions and the ES2023 array methods.
 - Tiptap 3.14 or later in the 3.x series when using the Tiptap adapter. Install `@tiptap/core` and `@tiptap/pm` with the same version as your editor.
 
@@ -143,7 +143,7 @@ Use the same mode and key handling as the textarea example, replacing the buffer
 
 ## Test coverage
 
-The [60 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally.
+The [74 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
 
 | Area                                     | What the tests verify                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
