@@ -63,7 +63,13 @@ Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distingui
 
 Linewise commands preserve task checkboxes, nested items, marks, and compatible custom blocks. With a Markdown parser and serializer in editor storage, the adapters can transfer structured lines between Tiptap and a textarea. For native task copy and paste, wire the optional `copyTaskSelection` and `pasteTaskClipboard` helpers from `vimthread/tiptap` into your editor's DOM event handlers.
 
-## Use a textarea
+## Use Vimthread in plain HTML
+
+[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.3.0 from jsDelivr. No npm install or build step is required.
+
+Click inside the textarea. It starts in Normal mode. Press `i` to type, `Escape` to return to Normal mode, `yy` then `p` to duplicate a line, or `dd` then `p` to move it. See the [HTML guide](docs/html.md) for embedding instructions.
+
+## Use a textarea with npm
 
 ```js
 import { isSelectionCommand, normalKey, visualKey } from "vimthread";

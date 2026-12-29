@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vimthread textarea</title>
+  </head>
+  <body>
+    <label for="editor">Vim editor</label>
+    <p id="help">Press i to type, Escape for Normal mode, or v for Visual mode. Try yy then p to duplicate a line.</p>
+    <textarea id="editor" aria-describedby="help" rows="8" cols="48" spellcheck="false">
+First line
+Second line
+Third line</textarea
+    >
+    <script type="module">
+      import {
+        isSelectionCommand,
+        normalKey,
+        visualKey,
+      } from "https://cdn.jsdelivr.net/npm/vimthread@0.3.0/src/index.js";
+      import { rawBuffer } from "https://cdn.jsdelivr.net/npm/vimthread@0.3.0/src/textarea.js";
+
+      const input = document.querySelector("#editor");
+      input.setSelectionRange(0, 0);
+      const register = {};
+      let pending = null;
+      let visual = null;
+      let inserting = false;
+      const buffer = () => rawBuffer(input, () => {});
+
+      input.addEventListener("keydown", (event) => {
+        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (inserting) {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            inserting = false;
+          }
+          return;
+        }
+        if (event.key !== "Escape" && event.key.length !== 1 && !["Delete", "Backspace"].includes(event.key)) return;
+        event.preventDefault();
+        const current = buffer();
+        if (visual || isSelectionCommand(current, event.key)) {
+          visual = visualKey(current, event.key, visual, register);
+          pending = null;
+          return;
+        }
+        if (event.key === "Escape") {
+          pending = null;
+          return;
+        }
+        const result = normalKey(current, event.key, pending, register);
+        inserting = result === "insert";
+        pending = result === "normal" || inserting ? null : result;
+      });
+    </script>
+  </body>
+</html>
