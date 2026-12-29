@@ -7,7 +7,7 @@
 
 > **Lightweight Vim-style editing for textareas and Tiptap editors.**
 >
-> The command engine and both adapters total **5.18 KiB gzipped**, excluding editor dependencies.
+> The command engine and both adapters total **5.30 kB gzipped**, excluding editor dependencies.
 >
 > **60 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
@@ -17,14 +17,14 @@ Vimthread is a lightweight command engine with separate textarea and Tiptap adap
 
 ## Bundle size
 
-The full Vimthread bundle is **14,091 bytes minified** and **5,304 bytes gzipped** (5.18 KiB). Import only the adapter you use.
+The full Vimthread bundle is **14.09 kB minified** and **5.30 kB gzipped**. Import only the adapter you use.
 
 | Entry points           | Minified | Gzipped |
 | ---------------------- | -------: | ------: |
-| Command engine         |  5,250 B | 2,123 B |
-| Engine + textarea      |  6,307 B | 2,580 B |
-| Engine + Tiptap        | 13,130 B | 4,944 B |
-| Engine + both adapters | 14,091 B | 5,304 B |
+| Command engine         |  5.25 kB | 2.12 kB |
+| Engine + textarea      |  6.31 kB | 2.58 kB |
+| Engine + Tiptap        | 13.13 kB | 4.94 kB |
+| Engine + both adapters | 14.09 kB | 5.30 kB |
 
 Measured on v0.3.0 with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
 
