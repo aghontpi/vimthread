@@ -2,12 +2,12 @@
 
 [![npm](https://img.shields.io/npm/v/vimthread)](https://www.npmjs.com/package/vimthread)
 [![CI](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.3.0-blue)](https://github.com/aghontpi/vimthread/releases/tag/v0.3.0)
+[![Release](https://img.shields.io/badge/release-v0.3.1-blue)](https://github.com/aghontpi/vimthread/releases/tag/v0.3.1)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
 > **Lightweight Vim-style editing for textareas and Tiptap editors.**
 >
-> The command engine and both adapters total **5.30 kB gzipped**, excluding editor dependencies.
+> The command engine and both adapters total **5.65 kB gzipped**, excluding editor dependencies.
 >
 > **74 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
@@ -17,22 +17,22 @@ Vimthread is a lightweight command engine with separate textarea and Tiptap adap
 
 ## Bundle size
 
-The full Vimthread bundle is **14.09 kB minified** and **5.30 kB gzipped**. Import only the adapter you use.
+The full Vimthread bundle is **15.16 kB minified** and **5.65 kB gzipped**. Import only the adapter you use.
 
 | Entry points           | Minified | Gzipped |
 | ---------------------- | -------: | ------: |
-| Command engine         |  5.25 kB | 2.12 kB |
-| Engine + textarea      |  6.31 kB | 2.58 kB |
-| Engine + Tiptap        | 13.13 kB | 4.94 kB |
-| Engine + both adapters | 14.09 kB | 5.30 kB |
+| Command engine         |  5.43 kB | 2.25 kB |
+| Engine + textarea      |  6.48 kB | 2.70 kB |
+| Engine + Tiptap        | 14.20 kB | 5.30 kB |
+| Engine + both adapters | 15.16 kB | 5.65 kB |
 
-Measured on v0.3.0 with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
+Measured on v0.3.1 with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
 
 ```sh
 printf '%s\n' 'export * from "./src/index.js";' 'export * from "./src/textarea.js";' 'export * from "./src/tiptap.js";' |
   npx --yes esbuild@0.28.2 --bundle --format=esm --platform=browser --target=es2023 --minify '--external:@tiptap/*' > /tmp/vimthread.min.js
 wc -c < /tmp/vimthread.min.js
-gzip -9c /tmp/vimthread.min.js | wc -c
+gzip -9c < /tmp/vimthread.min.js | wc -c
 ```
 
 ## Requirements
@@ -69,7 +69,7 @@ Linewise commands preserve task checkboxes, nested items, marks, and compatible 
 
 ## Use Vimthread in plain HTML
 
-[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.3.0 from jsDelivr. No npm install or build step is required.
+[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.3.1 from jsDelivr. No npm install or build step is required.
 
 Click inside the textarea. It starts in Normal mode. Press `i` to type, `Escape` to return to Normal mode, `yy` then `p` to duplicate a line, or `dd` then `p` to move it. See the [HTML guide](docs/html.md) for embedding instructions.
 

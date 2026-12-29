@@ -2,6 +2,20 @@
 
 All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
+## [0.3.1] - 2026-12-30
+
+**_Experimental patch release. Development requires Node.js 22.13 or later in the 22.x series, or Node.js 24 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**
+
+### Added
+
+- **Automated scanning** — Run ESLint complexity, nesting and correctness checks in `npm run check`, and run GitHub CodeQL for pull requests, `main`, and a weekly schedule.
+
+### Updates
+
+- **Maintainability** — Split the command engine and Tiptap adapter into smaller functions without changing Vim behavior.
+- **Regression coverage** — Add 14 regression cases for line operators, register contents, cursor placement, and cancellation.
+- **Documentation** — Refresh bundle-size measurements and update the HTML and OpenTasks integration guides for the current version.
+
 ## [0.3.0] - 2026-12-30
 
 **_Experimental release. Development requires Node.js 22 or later. The Tiptap adapter requires Tiptap 3.14 or later in the 3.x series._**
