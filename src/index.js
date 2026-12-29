@@ -7,19 +7,41 @@ export const vimRegister = {};
 
 function saveRange(buffer, register, from, to) {
   if (to <= from) return false;
-  Object.assign(register, { slice: undefined, item: undefined, lines: undefined }, buffer.read(from, to), {
-    linewise: false,
-  });
+  Object.assign(
+    register,
+    { slice: undefined, item: undefined, structure: undefined, raw: undefined, lines: undefined },
+    buffer.read(from, to),
+    {
+      linewise: false,
+    },
+  );
   return true;
 }
 
 function saveLines(buffer, register, first, last) {
-  const lines = buffer.lines.slice(first, last + 1).map((row) => buffer.read(row.start, row.end));
-  Object.assign(register, { slice: undefined, linewise: true, lines, text: lines.map((line) => line.text).join("\n") });
+  const lines = [];
+  let coveredUntil = -1;
+  for (const row of buffer.lines.slice(first, last + 1)) {
+    // A copied task already contains its nested tasks.
+    if (row.start < coveredUntil) continue;
+    const line = buffer.read(row.start, row.end);
+    lines.push(line);
+    if (line.structure) coveredUntil = line.structure.end;
+  }
+  Object.assign(register, {
+    slice: undefined,
+    item: undefined,
+    structure: undefined,
+    raw: undefined,
+    linewise: true,
+    lines,
+    text: lines.map((line) => line.text).join("\n"),
+  });
 }
 
 function removeLines(buffer, first, last) {
   const { lines } = buffer;
+  if (buffer.removeStructures?.(lines.slice(first, last + 1))) return;
   const next = lines[last + 1];
   if (next) buffer.remove(lines[first].start, next.start);
   else if (first > 0) buffer.remove(lines[first - 1].end, lines[last].end);
@@ -249,7 +271,15 @@ export function visualKey(buffer, key, previous, register = vimRegister) {
       const first = buffer.lines.findIndex((row) => row.end >= Math.min(visual.anchor, visual.head));
       const last = buffer.lines.findIndex((row) => row.end >= Math.max(visual.anchor, visual.head));
       saveLines(buffer, register, first, last);
-    } else saveRange(buffer, register, from, to);
+    } else {
+      const row = buffer.lines.find((line) => line.start === from && line.end === to);
+      // A full structured line retains its enclosing node and children.
+      const selected = row && buffer.read(from, to);
+      if (selected && (selected.structure || selected.item?.type === "taskItem")) {
+        const index = buffer.lines.indexOf(row);
+        saveLines(buffer, register, index, index);
+      } else saveRange(buffer, register, from, to);
+    }
     buffer.move(from);
     return null;
   }

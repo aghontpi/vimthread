@@ -1,5 +1,4 @@
 import { appendLines } from "./lines.js";
-
 export function rawBuffer(input, update) {
   const lines = [];
   appendLines(lines, input.value, 0);
@@ -22,14 +21,33 @@ export function rawBuffer(input, update) {
     remove: (from, to) => replace(from, to, ""),
     open: () => replace(input.selectionStart, input.selectionEnd, "\n"),
     undo: () => document.execCommand?.("undo"),
-    read: (from, to) => ({ text: input.value.slice(from, to) }),
+    read: (from, to) => {
+      const text = input.value.slice(from, to);
+      const match =
+        (from === 0 || input.value[from - 1] === "\n") &&
+        (to === input.value.length || input.value[to] === "\n") &&
+        text.match(/^(\s*)[-*+] \[([ xX])\](?:[ \t]+|$)(.*)$/);
+      return match
+        ? {
+            text,
+            item: {
+              type: "taskItem",
+              attrs: { checked: match[2].toLowerCase() === "x" },
+              raw: true,
+              markdown: text,
+              title: match[3],
+            },
+          }
+        : { text, raw: true };
+    },
     pasteText: (pos, entry) => {
       replace(pos, pos, entry.text);
       return pos + entry.text.length;
     },
     pasteLines: (row, entry, before) => {
       const pos = before ? row.start : row.end;
-      replace(pos, pos, before ? entry.text + "\n" : "\n" + entry.text);
+      const text = entry.lines.map((line) => line.structure?.markdown ?? line.item?.markdown ?? line.text).join("\n");
+      replace(pos, pos, before ? text + "\n" : "\n" + text);
       return before ? pos : pos + 1;
     },
   };
