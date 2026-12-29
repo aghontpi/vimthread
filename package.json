@@ -56,9 +56,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "check": "npm run format:check && npm run typecheck && npm test",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "pack:check": "node scripts/check-package.js",
-    "prepublishOnly": "npm run check && npm run pack:check"
+    "prepublishOnly": "npm run check && npm run pack:check",
+    "lint": "eslint src"
   },
   "peerDependencies": {
     "@tiptap/core": "^3.14.0",
@@ -79,6 +80,7 @@
     "@tiptap/extension-task-list": "3.14.0",
     "@tiptap/pm": "3.14.0",
     "@tiptap/starter-kit": "3.14.0",
+    "eslint": "10.17.0",
     "jsdom": "28.1.0",
     "prettier": "3.4.2",
     "typescript": "5.9.3",

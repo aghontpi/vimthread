@@ -48,6 +48,48 @@ function makeEditor(kind, content, register = {}) {
 }
 
 describe.each(["raw", "rich"])("Vim registers in %s mode", (kind) => {
+  it.each([
+    ["j", 1, "middle\nlast", ["a"], 1],
+    ["k", 1, "a\nmiddle", ["last"], 0],
+    ["G", 1, "middle\nlast", ["a"], 1],
+    ["gg", 1, "a\nmiddle", ["last"], 0],
+    ["k", 0, "a", ["middle", "last"], 0],
+    ["j", 2, "last", ["a", "middle"], 2],
+  ])("applies both line operators to %s starting on row %i", (motion, row, text, remaining, yankRow) => {
+    const content = "<p>a</p><p>middle</p><p>last</p>";
+    const yank = makeEditor(kind, content);
+    const del = makeEditor(kind, content);
+    try {
+      const column = row === 0 ? 0 : 2;
+      yank.move(row, column);
+      yank.key("y" + motion);
+      expect(yank.register).toMatchObject({ linewise: true, text });
+      expect(yank.lines()).toEqual(["a", "middle", "last"]);
+      expect(yank.buffer().cursor).toBe(yank.buffer().lines[yankRow].start + (yankRow === 0 ? 0 : column));
+
+      del.move(row, column);
+      del.key("d" + motion);
+      expect(del.register).toMatchObject({ linewise: true, text });
+      expect(del.lines()).toEqual(remaining);
+    } finally {
+      yank.destroy();
+      del.destroy();
+    }
+  });
+
+  it("cancels an invalid operator without changing the register or consuming the next command", () => {
+    const app = makeEditor(kind, "<p>one</p><p>two</p>", { text: "saved" });
+    try {
+      app.key("dgx");
+      expect(app.lines()).toEqual(["one", "two"]);
+      expect(app.register).toEqual({ text: "saved" });
+      app.key("yy");
+      expect(app.register).toMatchObject({ text: "one", linewise: true });
+    } finally {
+      app.destroy();
+    }
+  });
+
   it("yanks a line without changing it and pastes below or above", () => {
     const app = makeEditor(kind, "<p>one</p><p>two</p><p>three</p>");
     try {

@@ -1,10 +1,10 @@
 import { DOMSerializer, Fragment, DOMParser as ProseMirrorDOMParser, Slice } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 
+import { appendLines } from "./lines.js";
+
 // Identify a repeated, schema-defined item by its position in its container.
 // This also works for extensions that use their own item and list names.
-
-import { appendLines } from "./lines.js";
 function structureAt(doc, row) {
   const $pos = doc.resolve(row.start);
   if (!$pos.parent.isTextblock || row.start !== $pos.start() || row.end !== $pos.end()) return null;
@@ -26,6 +26,10 @@ function structureAt(doc, row) {
       };
     }
   }
+  return blockAt($pos, row);
+}
+
+function blockAt($pos, row) {
   if ($pos.depth >= 1) {
     const node = $pos.node(1);
     if (node.type.name === "paragraph") return null;
@@ -87,6 +91,83 @@ function parseRawStructure(schema, parser, text) {
   return row ? describeStructure(structureAt(doc, row)) : null;
 }
 
+function deletionRanges(units) {
+  const ranges = [];
+  for (let i = 0; i < units.length; ) {
+    const unit = units[i++];
+    let { start, end } = unit;
+    let count = 1;
+    while (
+      i < units.length &&
+      unit.kind === "item" &&
+      units[i].containerStart === unit.containerStart &&
+      units[i].index === unit.index + count
+    ) {
+      end = units[i++].end;
+      count++;
+    }
+    if (unit.kind === "item" && count === unit.container.childCount) {
+      start = unit.containerStart;
+      end = unit.containerEnd;
+    }
+    ranges.push({ start, end });
+  }
+  return ranges;
+}
+
+function deletionCursor(units, fallback) {
+  const first = units[0];
+  const last = units.at(-1);
+  if (last.kind === "item" && last.index + 1 < last.container.childCount) {
+    return { target: last.end + 2, direction: 1 };
+  }
+  if (first.kind === "item" && first.index > 0) {
+    const previous = first.container.child(first.index - 1);
+    return { target: first.start - previous.nodeSize + 2, direction: -1 };
+  }
+  return { target: fallback, direction: 1 };
+}
+
+function removeStructures(editor, doc, rows) {
+  const units = [];
+  let coveredUntil = -1;
+  for (const row of rows) {
+    if (row.start < coveredUntil) continue;
+    const unit = structureAt(doc, row);
+    if (!unit) return false;
+    units.push(unit);
+    coveredUntil = unit.end;
+  }
+  if (!units.length) return false;
+  const ranges = deletionRanges(units);
+  const { target, direction } = deletionCursor(units, ranges[0].start);
+  const tr = editor.state.tr;
+  for (const range of ranges.reverse()) tr.deleteRange(range.start, range.end);
+  const mapped = Math.min(tr.mapping.map(target, direction), tr.doc.content.size);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(mapped), direction));
+  editor.view.dispatch(tr);
+  return true;
+}
+
+function leafText(node) {
+  if (node.type.name === "hardBreak") return "\n";
+  if (node.type.name === "mention") return "@" + (node.attrs.label || node.attrs.id);
+  return "\uFFFC";
+}
+
+function textSlice(schema, entry) {
+  if (entry.slice) return Slice.fromJSON(schema, entry.slice);
+  const parts = entry.text.split("\n");
+  if (parts.length === 1) return new Slice(Fragment.from(schema.text(entry.text)), 0, 0);
+  const paragraphs = parts.map((part) => schema.nodes.paragraph.create(null, part ? schema.text(part) : null));
+  return new Slice(Fragment.fromArray(paragraphs), 1, 1);
+}
+
+function inlineContent(schema, line) {
+  if (line.slice) return Slice.fromJSON(schema, line.slice).content;
+  return line.text ? Fragment.from(schema.text(line.text)) : Fragment.empty;
+}
+
 // Keep positions in the editor's own coordinate system. Inline atoms (mentions)
 // occupy one ProseMirror position regardless of their displayed label.
 export function richBuffer(editor) {
@@ -108,239 +189,195 @@ export function richBuffer(editor) {
     select: (from, to) => editor.commands.setTextSelection({ from, to }),
     move: (pos) => editor.commands.setTextSelection(pos),
     remove: (from, to) => editor.commands.deleteRange({ from, to }),
-    removeStructures: (rows) => {
-      const units = [];
-      let coveredUntil = -1;
-      for (const row of rows) {
-        if (row.start < coveredUntil) continue;
-        const unit = structureAt(doc, row);
-        if (!unit) return false;
-        units.push(unit);
-        coveredUntil = unit.end;
-      }
-      if (!units.length) return false;
-      const ranges = [];
-      for (let i = 0; i < units.length; ) {
-        const unit = units[i++];
-        let { start, end } = unit;
-        let count = 1;
-        while (
-          i < units.length &&
-          unit.kind === "item" &&
-          units[i].containerStart === unit.containerStart &&
-          units[i].index === unit.index + count
-        ) {
-          end = units[i++].end;
-          count++;
-        }
-        if (unit.kind === "item" && count === unit.container.childCount) {
-          start = unit.containerStart;
-          end = unit.containerEnd;
-        }
-        ranges.push({ start, end });
-      }
-      const first = units[0];
-      const last = units.at(-1);
-      const previous = first.kind === "item" && first.index > 0;
-      const next = last.kind === "item" && last.index + 1 < last.container.childCount;
-      const target = next
-        ? last.end + 2
-        : previous
-          ? first.start - first.container.child(first.index - 1).nodeSize + 2
-          : ranges[0].start;
-      const forward = Boolean(next || !previous);
-      const tr = editor.state.tr;
-      for (const range of ranges.reverse()) tr.deleteRange(range.start, range.end);
-      const mapped = Math.min(tr.mapping.map(target, forward ? 1 : -1), tr.doc.content.size);
-      tr.setSelection(TextSelection.near(tr.doc.resolve(mapped), forward ? 1 : -1));
-      editor.view.dispatch(tr);
-      return true;
-    },
+    removeStructures: (rows) => removeStructures(editor, doc, rows),
     open: () => editor.commands.splitBlock(),
     undo: () => editor.commands.undo(),
     read: (from, to) => {
       return {
         structure: describeStructure(structureAt(doc, { start: from, end: to }), editor.storage.markdown?.serializer),
-        text: doc.textBetween(from, to, "\n", (node) =>
-          node.type.name === "hardBreak"
-            ? "\n"
-            : node.type.name === "mention"
-              ? "@" + (node.attrs.label || node.attrs.id)
-              : "\uFFFC",
-        ),
+        text: doc.textBetween(from, to, "\n", leafText),
         slice: doc.slice(from, to).toJSON(),
       };
     },
     pasteText: (pos, entry) => {
       const schema = doc.type.schema;
-      const parts = entry.text.split("\n");
-      const slice = entry.slice
-        ? Slice.fromJSON(schema, entry.slice)
-        : parts.length > 1
-          ? new Slice(
-              Fragment.fromArray(
-                parts.map((part) => schema.nodes.paragraph.create(null, part ? schema.text(part) : null)),
-              ),
-              1,
-              1,
-            )
-          : new Slice(Fragment.from(schema.text(entry.text)), 0, 0);
+      const slice = textSlice(schema, entry);
       const tr = editor.state.tr.replaceRange(pos, pos, slice);
       const end = tr.mapping.map(pos, 1);
       editor.view.dispatch(tr);
       return end;
     },
     pasteLines: (row, entry, before) => {
-      const schema = doc.type.schema;
-      const paragraph = schema.nodes.paragraph;
       const pos = before ? row.start : row.end;
       const resolved = doc.resolve(pos);
       const destination = structureAt(doc, row);
-      const units = entry.lines.map(
-        (line) =>
-          line.structure ?? (line.raw ? parseRawStructure(schema, editor.storage.markdown?.parser, line.text) : null),
-      );
-      let structuredNodes;
-      if (units.length && units.every(Boolean)) {
-        try {
-          structuredNodes = units.map((unit) => schema.nodeFromJSON(unit.node));
-        } catch {
-          // The register can come from an editor with a different schema.
-        }
-      }
-      if (structuredNodes && units.every((unit) => unit.kind === units[0].kind)) {
-        if (units[0].kind === "item" && units.every((unit) => unit.container.type === units[0].container.type)) {
-          if (destination?.kind === "item" && destination.container.type.name === units[0].container.type) {
-            const at = before ? destination.start : destination.end;
-            editor.view.dispatch(editor.state.tr.insert(at, Fragment.fromArray(structuredNodes)));
-            return at + 2;
-          }
-          const wrapper = schema.nodes[units[0].container.type];
-          if (wrapper && wrapper.validContent(Fragment.fromArray(structuredNodes))) {
-            const at = before ? resolved.before(1) : resolved.after(1);
-            editor.view.dispatch(editor.state.tr.insert(at, wrapper.create(units[0].container.attrs, structuredNodes)));
-            return at + 3;
-          }
-        }
-        if (units[0].kind === "block" && resolved.depth >= 1) {
-          const at = before ? resolved.before(1) : resolved.after(1);
-          editor.view.dispatch(editor.state.tr.insert(at, Fragment.fromArray(structuredNodes)));
-          return at + units[0].offset;
-        }
-      }
-      const inline = (line) =>
-        line.slice
-          ? Slice.fromJSON(schema, line.slice).content
-          : line.text
-            ? Fragment.from(schema.text(line.text))
-            : Fragment.empty;
-
+      const inserted = pasteStructure(editor, entry, resolved, destination, before);
+      if (inserted !== undefined) return inserted;
       if (resolved.parent.type.name === "codeBlock") {
         const tr = editor.state.tr.insertText(before ? entry.text + "\n" : "\n" + entry.text, pos);
         editor.view.dispatch(tr);
         return before ? pos : pos + 1;
       }
 
-      const item = resolved.depth > 1 ? resolved.node(resolved.depth - 1) : null;
-      const taskList = schema.nodes.taskList;
-      const taskItem = schema.nodes.taskItem;
-      const isTask = (line) => line.item?.type === "taskItem";
-      const makeTask = (line) => {
-        if (line.item?.node) return schema.nodeFromJSON(line.item.node);
-        if (line.item?.raw) {
-          const parser = editor.storage.markdown?.parser;
-          if (parser) {
-            const html = parser.parse(line.item.markdown.trim());
-            const body = new window.DOMParser().parseFromString(html, "text/html").body;
-            const parsed = ProseMirrorDOMParser.fromSchema(schema).parse(body);
-            const task = parsed.firstChild?.type === taskList ? parsed.firstChild.firstChild : null;
-            if (task) return task;
-          }
-          return taskItem.create(
-            line.item.attrs,
-            paragraph.create(null, line.item.title ? schema.text(line.item.title) : null),
-          );
-        }
-        return taskItem.create(line.item?.attrs, paragraph.create(null, inline(line)));
-      };
-
-      // A task pasted into a paragraph or a bullet list must retain its
-      // taskList wrapper. Insert alongside the containing block or list.
-      if (taskList && taskItem && entry.lines.some(isTask) && item?.type.name !== "taskItem") {
-        const blocks = [];
-        for (let index = 0; index < entry.lines.length; ) {
-          const line = entry.lines[index];
-          if (!isTask(line)) {
-            blocks.push(paragraph.create(null, inline(line)));
-            index++;
-          } else {
-            const tasks = [];
-            while (index < entry.lines.length && isTask(entry.lines[index])) tasks.push(makeTask(entry.lines[index++]));
-            blocks.push(taskList.create(null, Fragment.fromArray(tasks)));
-          }
-        }
-        const depth = item?.type.name === "listItem" ? resolved.depth - 2 : resolved.depth;
-        const insertAt = before ? resolved.before(depth) : resolved.after(depth);
-        editor.view.dispatch(editor.state.tr.insert(insertAt, Fragment.fromArray(blocks)));
-        return insertAt + (isTask(entry.lines[0]) ? 3 : 1);
-      }
-      if (destination?.kind === "item") {
-        const item = destination.node;
-        const insertAt = before ? destination.start : destination.end;
-        const items = entry.lines.map((line) =>
-          item.type.name === "taskItem" && isTask(line)
-            ? makeTask(line)
-            : item.type.create(
-                line.item?.type === item.type.name ? line.item.attrs : null,
-                paragraph.create(null, inline(line)),
-              ),
-        );
-        editor.view.dispatch(editor.state.tr.insert(insertAt, Fragment.fromArray(items)));
-        return insertAt + 2;
-      }
-
-      const hardBreak = schema.nodes.hardBreak;
-      if (
-        hardBreak &&
-        (doc.resolve(row.start).nodeBefore?.type === hardBreak || doc.resolve(row.end).nodeAfter?.type === hardBreak)
-      ) {
-        let content = Fragment.empty;
-        if (!before) content = content.append(Fragment.from(hardBreak.create()));
-        entry.lines.forEach((line, index) => {
-          if (index) content = content.append(Fragment.from(hardBreak.create()));
-          content = content.append(inline(line));
-        });
-        if (before) content = content.append(Fragment.from(hardBreak.create()));
-        editor.view.dispatch(editor.state.tr.insert(pos, content));
-        return before ? pos : pos + 1;
-      }
-
-      const nodes = entry.lines.map((line) => paragraph.create(null, inline(line)));
-      if (before) nodes.push(paragraph.create());
-      else nodes.unshift(paragraph.create());
-      const tr = editor.state.tr.replaceRange(pos, pos, new Slice(Fragment.fromArray(nodes), 1, 1));
-      editor.view.dispatch(tr);
-      return before ? pos : pos + 2;
+      const listPosition = pasteList(editor, entry, resolved, destination, before);
+      if (listPosition !== undefined) return listPosition;
+      return pasteParagraphs(editor, row, entry, before);
     },
   };
 }
 
+function pasteStructure(editor, entry, resolved, destination, before) {
+  const schema = editor.state.schema;
+  const units = entry.lines.map(
+    (line) =>
+      line.structure ?? (line.raw ? parseRawStructure(schema, editor.storage.markdown?.parser, line.text) : null),
+  );
+  if (!units.length || !units.every(Boolean)) return;
+  if (!units.every((unit) => unit.kind === units[0].kind)) return;
+  let nodes;
+  try {
+    nodes = units.map((unit) => schema.nodeFromJSON(unit.node));
+  } catch {
+    // The register can come from an editor with a different schema.
+    return;
+  }
+  if (units[0].kind === "item") return pasteItems(editor, units, nodes, resolved, destination, before);
+  if (resolved.depth >= 1) {
+    const at = before ? resolved.before(1) : resolved.after(1);
+    editor.view.dispatch(editor.state.tr.insert(at, Fragment.fromArray(nodes)));
+    return at + units[0].offset;
+  }
+}
+
+function pasteItems(editor, units, nodes, resolved, destination, before) {
+  const { type, attrs } = units[0].container;
+  if (!units.every((unit) => unit.container.type === type)) return;
+  const content = Fragment.fromArray(nodes);
+  if (destination?.kind === "item" && destination.container.type.name === type) {
+    const at = before ? destination.start : destination.end;
+    editor.view.dispatch(editor.state.tr.insert(at, content));
+    return at + 2;
+  }
+  const wrapper = editor.state.schema.nodes[type];
+  if (!wrapper?.validContent(content)) return;
+  const at = before ? resolved.before(1) : resolved.after(1);
+  editor.view.dispatch(editor.state.tr.insert(at, wrapper.create(attrs, content)));
+  return at + 3;
+}
+
+function taskNode(editor, line) {
+  const { schema } = editor.state;
+  const { taskList, taskItem, paragraph } = schema.nodes;
+  const { item } = line;
+  if (item?.node) return schema.nodeFromJSON(item.node);
+  if (!item?.raw) return taskItem.create(item?.attrs, paragraph.create(null, inlineContent(schema, line)));
+  const parser = editor.storage.markdown?.parser;
+  if (parser) {
+    const html = parser.parse(item.markdown.trim());
+    const body = new window.DOMParser().parseFromString(html, "text/html").body;
+    const parsed = ProseMirrorDOMParser.fromSchema(schema).parse(body);
+    if (parsed.firstChild?.type === taskList && parsed.firstChild.firstChild) return parsed.firstChild.firstChild;
+  }
+  return taskItem.create(item.attrs, paragraph.create(null, item.title ? schema.text(item.title) : null));
+}
+
+function isTask(line) {
+  return line.item?.type === "taskItem";
+}
+
+function taskBlocks(editor, lines) {
+  const { schema } = editor.state;
+  const blocks = [];
+  for (let index = 0; index < lines.length; ) {
+    const line = lines[index];
+    if (!isTask(line)) {
+      blocks.push(schema.nodes.paragraph.create(null, inlineContent(schema, line)));
+      index++;
+      continue;
+    }
+    const tasks = [];
+    while (index < lines.length && isTask(lines[index])) tasks.push(taskNode(editor, lines[index++]));
+    blocks.push(schema.nodes.taskList.create(null, Fragment.fromArray(tasks)));
+  }
+  return blocks;
+}
+
+function pasteList(editor, entry, resolved, destination, before) {
+  const schema = editor.state.schema;
+  const item = resolved.depth > 1 ? resolved.node(resolved.depth - 1) : null;
+  if (schema.nodes.taskList && schema.nodes.taskItem && entry.lines.some(isTask) && item?.type.name !== "taskItem") {
+    return pasteTaskBlocks(editor, entry.lines, resolved, item, before);
+  }
+  if (destination?.kind !== "item") return;
+  const insertAt = before ? destination.start : destination.end;
+  const items = entry.lines.map((line) => listItem(editor, destination.node, line));
+  editor.view.dispatch(editor.state.tr.insert(insertAt, Fragment.fromArray(items)));
+  return insertAt + 2;
+}
+
+// Preserve the taskList wrapper when pasting beside a paragraph or bullet list.
+function pasteTaskBlocks(editor, lines, resolved, item, before) {
+  const blocks = taskBlocks(editor, lines);
+  const depth = item?.type.name === "listItem" ? resolved.depth - 2 : resolved.depth;
+  const at = before ? resolved.before(depth) : resolved.after(depth);
+  editor.view.dispatch(editor.state.tr.insert(at, Fragment.fromArray(blocks)));
+  return at + (isTask(lines[0]) ? 3 : 1);
+}
+
+function listItem(editor, item, line) {
+  if (item.type.name === "taskItem" && isTask(line)) return taskNode(editor, line);
+  const { schema } = editor.state;
+  const attrs = line.item?.type === item.type.name ? line.item.attrs : null;
+  return item.type.create(attrs, schema.nodes.paragraph.create(null, inlineContent(schema, line)));
+}
+
+function pasteParagraphs(editor, row, entry, before) {
+  const { doc, schema } = editor.state;
+  const paragraph = schema.nodes.paragraph;
+  const pos = before ? row.start : row.end;
+  const inline = (line) => inlineContent(schema, line);
+  const hardBreak = schema.nodes.hardBreak;
+  if (
+    hardBreak &&
+    (doc.resolve(row.start).nodeBefore?.type === hardBreak || doc.resolve(row.end).nodeAfter?.type === hardBreak)
+  ) {
+    let content = Fragment.empty;
+    if (!before) content = content.append(Fragment.from(hardBreak.create()));
+    entry.lines.forEach((line, index) => {
+      if (index) content = content.append(Fragment.from(hardBreak.create()));
+      content = content.append(inline(line));
+    });
+    if (before) content = content.append(Fragment.from(hardBreak.create()));
+    editor.view.dispatch(editor.state.tr.insert(pos, content));
+    return before ? pos : pos + 1;
+  }
+
+  const nodes = entry.lines.map((line) => paragraph.create(null, inline(line)));
+  if (before) nodes.push(paragraph.create());
+  else nodes.unshift(paragraph.create());
+  const tr = editor.state.tr.replaceRange(pos, pos, new Slice(Fragment.fromArray(nodes), 1, 1));
+  editor.view.dispatch(tr);
+  return before ? pos : pos + 2;
+}
+
 // Preserve a complete task when using the system clipboard. ProseMirror's
 // default text selection serializes only the paragraph inside the task item.
+function isFullTextblock({ empty, $from, $to }) {
+  return (
+    !empty &&
+    $from.sameParent($to) &&
+    $from.parent.isTextblock &&
+    $from.parentOffset === 0 &&
+    $to.parentOffset === $from.parent.content.size &&
+    $from.depth >= 2
+  );
+}
+
 export function copyTaskSelection(view, event, serializer) {
   const { selection, schema } = view.state;
-  const { $from, $to } = selection;
+  const { $from } = selection;
   const clipboard = event.clipboardData;
-  if (
-    !clipboard ||
-    selection.empty ||
-    !$from.sameParent($to) ||
-    !$from.parent.isTextblock ||
-    $from.parentOffset !== 0 ||
-    $to.parentOffset !== $from.parent.content.size ||
-    $from.depth < 2
-  )
-    return false;
+  if (!clipboard || !isFullTextblock(selection)) return false;
   const item = $from.node($from.depth - 1);
   const taskList = schema.nodes.taskList;
   if (item.type.name !== "taskItem" || !taskList || $from.index($from.depth - 1) !== 0) return false;
@@ -358,23 +395,19 @@ export function copyTaskSelection(view, event, serializer) {
 
 // Clipboard slices normally open the task wrapper and merge its text into the
 // destination paragraph. Paste a closed task list so it remains a task.
+function taskMarkdownHtml(clipboard, selection, parser) {
+  if (!parser || selection.$from.parent.type.name === "codeBlock") return "";
+  const text = clipboard?.getData("text/plain")?.trim();
+  if (!text || !text.split("\n").every((line) => /^\s*[-*+] \[([ xX])\](?:\s|$)/.test(line))) return "";
+  return parser.parse(text);
+}
+
 export function pasteTaskClipboard(view, event, parser) {
   let html = event.clipboardData?.getData("text/html");
   const { schema, selection } = view.state;
   const taskList = schema.nodes.taskList;
   if (!taskList) return false;
-  if (!html) {
-    const text = event.clipboardData?.getData("text/plain");
-    const taskLines = text?.trim().split("\n");
-    if (
-      !parser ||
-      selection.$from.parent.type.name === "codeBlock" ||
-      !taskLines?.length ||
-      !taskLines.every((line) => /^\s*[-*+] \[([ xX])\](?:\s|$)/.test(line))
-    )
-      return false;
-    html = parser.parse(text.trim());
-  }
+  if (!html) html = taskMarkdownHtml(event.clipboardData, selection, parser);
   if (!/data-type=["']taskList["']/.test(html)) return false;
   const body = new window.DOMParser().parseFromString(html, "text/html").body;
   const parsed = ProseMirrorDOMParser.fromSchema(schema).parse(body);

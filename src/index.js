@@ -82,6 +82,10 @@ function motionTarget(lines, index, cursor, key) {
   if (key === "$") return row.end;
   if (key === "h") return characterLeft(row, cursor);
   if (key === "l") return characterRight(row, cursor);
+  return wordTarget(lines, cursor, key);
+}
+
+function wordTarget(lines, cursor, key) {
   const { text, offset, position } = textPositions(lines, cursor);
   const words = [...text.matchAll(/[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]+/gu)];
   if (key === "w") return position(words.find((word) => word.index > offset)?.index ?? text.length);
@@ -113,130 +117,147 @@ function pasteRegister(buffer, register, index, before) {
   }
 }
 
-export function normalKey(buffer, key, pending, register = vimRegister) {
-  const { lines, cursor, move } = buffer;
-  const index = lines.findIndex((line) => line.end >= cursor);
-  if (index < 0) return "normal";
-  const row = lines[index];
-  const next = lines[index + 1];
-  const prev = lines[index - 1];
-  const operator = pending?.[0];
-  if (operator === "d" || operator === "y") {
-    if (key === "g" && pending.length === 1) return pending + "g";
-    const linewise =
-      key === operator || key === "j" || key === "k" || key === "G" || (pending.endsWith("g") && key === "g");
-    if (linewise) {
-      const target =
-        key === "j"
-          ? Math.min(index + 1, lines.length - 1)
-          : key === "k"
-            ? Math.max(index - 1, 0)
-            : key === "G"
-              ? lines.length - 1
-              : pending.endsWith("g")
-                ? 0
-                : index;
-      const first = Math.min(index, target);
-      const last = Math.max(index, target);
-      saveLines(buffer, register, first, last);
-      if (operator === "d") removeLines(buffer, first, last);
-      else if (first < index) {
-        const col = cursor - row.start;
-        move(Math.min(lines[first].start + col, lastCharacter(lines[first])));
-      }
-    } else if (pending.length === 1 && ["h", "l", "0", "$", "w", "b", "e"].includes(key)) {
-      let target = motionTarget(lines, index, cursor, key);
-      // Like Vim, dw at the end of a line leaves the line break intact.
-      if (key === "w" && target > row.end) target = row.end;
-      const from = Math.min(cursor, target);
-      const to = Math.max(cursor, target);
-      if (saveRange(buffer, register, from, to)) {
-        if (operator === "d") buffer.remove(from, to);
-        else move(from);
-      }
-    }
-    return "normal";
+// A pending g extends an operator to the start of the document.
+function lineTarget(key, pending, index, count) {
+  if (key === "j") return Math.min(index + 1, count - 1);
+  if (key === "k") return Math.max(index - 1, 0);
+  if (key === "G") return count - 1;
+  if (pending.endsWith("g") && (key === "g" || key === pending[0])) return 0;
+  if (key === pending[0]) return index;
+}
+
+function applyLineOperator(buffer, register, operator, index, target) {
+  const first = Math.min(index, target);
+  const last = Math.max(index, target);
+  saveLines(buffer, register, first, last);
+  if (operator === "d") {
+    removeLines(buffer, first, last);
+  } else if (first < index) {
+    const column = buffer.cursor - buffer.lines[index].start;
+    const row = buffer.lines[first];
+    buffer.move(Math.min(row.start + column, lastCharacter(row)));
   }
-  if (pending === "g" && key === "g") move(lines[0].start);
-  else if (!pending) {
-    switch (key) {
-      case "g":
-      case "d":
-      case "y":
-        return key;
-      case "i":
-        return "insert";
-      case "a":
-        move(characterRight(row, cursor));
-        return "insert";
-      case "I":
-        move(row.start);
-        return "insert";
-      case "A":
-        move(row.end);
-        return "insert";
-      case "O":
-        move(row.start);
-        buffer.open();
-        move(row.start);
-        return "insert";
-      case "o":
-        move(row.end);
-        buffer.open();
-        return "insert";
-      case "h":
-        move(characterLeft(row, cursor));
-        break;
-      case "l":
-        move(Math.min(characterRight(row, cursor), lastCharacter(row)));
-        break;
-      case "0":
-        move(row.start);
-        break;
-      case "$":
-        move(lastCharacter(row));
-        break;
-      case "G":
-        move(lines.at(-1).start);
-        break;
-      case "j":
-      case "k": {
-        const target = key === "j" ? next : prev;
-        if (target) {
-          const col = Math.max(0, cursor - row.start);
-          const offset = /[\uDC00-\uDFFF]/.test(target.text[col]) ? col - 1 : col;
-          move(Math.min(target.start + offset, lastCharacter(target)));
-        }
-        break;
-      }
-      case "w":
-      case "b":
-        move(motionTarget(lines, index, cursor, key));
-        break;
-      case "e": {
-        const end = motionTarget(lines, index, cursor, key);
-        const target = lines.find((line) => line.start <= end && line.end >= end);
-        if (target) move(characterLeft(target, end));
-        break;
-      }
-      case "x": {
-        const right = characterRight(row, cursor);
-        if (saveRange(buffer, register, cursor, right)) buffer.remove(cursor, right);
-        break;
-      }
-      case "p":
-      case "P":
-        pasteRegister(buffer, register, index, key === "P");
-        break;
-      case "u":
-        buffer.undo();
-        break;
-    }
+}
+
+function applyOperator(buffer, key, pending, register, index) {
+  const operator = pending[0];
+  if (key === "g" && pending.length === 1) return pending + "g";
+  const { lines, cursor } = buffer;
+  const target = lineTarget(key, pending, index, lines.length);
+  if (target !== undefined) {
+    applyLineOperator(buffer, register, operator, index, target);
+  } else if (pending.length === 1 && ["h", "l", "0", "$", "w", "b", "e"].includes(key)) {
+    let end = motionTarget(lines, index, cursor, key);
+    // Like Vim, dw at the end of a line leaves the line break intact.
+    if (key === "w") end = Math.min(end, lines[index].end);
+    const from = Math.min(cursor, end);
+    const to = Math.max(cursor, end);
+    if (!saveRange(buffer, register, from, to)) return "normal";
+    if (operator === "d") buffer.remove(from, to);
+    else buffer.move(from);
   }
   return "normal";
 }
 
-const deleteKeys = ["d", "x", "Delete", "Backspace"];
+function enterInsertMode(buffer, row, key) {
+  const { move, cursor } = buffer;
+  switch (key) {
+    case "i":
+      return "insert";
+    case "a":
+      move(characterRight(row, cursor));
+      return "insert";
+    case "I":
+      move(row.start);
+      return "insert";
+    case "A":
+      move(row.end);
+      return "insert";
+    case "O":
+      move(row.start);
+      buffer.open();
+      move(row.start);
+      return "insert";
+    case "o":
+      move(row.end);
+      buffer.open();
+      return "insert";
+  }
+}
+
+function moveVertically(buffer, row, target) {
+  if (!target) return;
+  const col = Math.max(0, buffer.cursor - row.start);
+  const offset = /[\uDC00-\uDFFF]/.test(target.text[col]) ? col - 1 : col;
+  buffer.move(Math.min(target.start + offset, lastCharacter(target)));
+}
+
+function moveCursor(buffer, key, index) {
+  const { lines, cursor, move } = buffer;
+  const row = lines[index];
+  switch (key) {
+    case "h":
+      move(characterLeft(row, cursor));
+      break;
+    case "l":
+      move(Math.min(characterRight(row, cursor), lastCharacter(row)));
+      break;
+    case "0":
+      move(row.start);
+      break;
+    case "$":
+      move(lastCharacter(row));
+      break;
+    case "G":
+      move(lines.at(-1).start);
+      break;
+    case "j":
+      return moveVertically(buffer, row, lines[index + 1]);
+    case "k":
+      return moveVertically(buffer, row, lines[index - 1]);
+    case "w":
+    case "b":
+      move(motionTarget(lines, index, cursor, key));
+      break;
+    case "e": {
+      const end = motionTarget(lines, index, cursor, key);
+      const target = lines.find((line) => line.start <= end && line.end >= end);
+      if (target) move(characterLeft(target, end));
+      break;
+    }
+  }
+}
+
+export function normalKey(buffer, key, pending, register = vimRegister) {
+  const { lines, cursor } = buffer;
+  const index = lines.findIndex((line) => line.end >= cursor);
+  if (index < 0) return "normal";
+  if (pending && operators.includes(pending[0])) {
+    return applyOperator(buffer, key, pending, register, index);
+  }
+  if (pending) {
+    if (pending === "g" && key === "g") buffer.move(lines[0].start);
+    return "normal";
+  }
+  if (key === "g" || operators.includes(key)) return key;
+  if (insertKeys.includes(key)) return enterInsertMode(buffer, lines[index], key);
+  if (motions.includes(key)) moveCursor(buffer, key, index);
+  else editAtCursor(buffer, key, register, index);
+  return "normal";
+}
+
+function editAtCursor(buffer, key, register, index) {
+  const { cursor, lines } = buffer;
+  if (key === "x") {
+    const right = characterRight(lines[index], cursor);
+    if (saveRange(buffer, register, cursor, right)) buffer.remove(cursor, right);
+  } else if (key === "p" || key === "P") pasteRegister(buffer, register, index, key === "P");
+  else if (key === "u") buffer.undo();
+}
+
+const operators = ["d", "y"];
+const insertKeys = ["i", "a", "I", "A", "o", "O"];
+const selectionEdits = ["d", "x", "Delete", "Backspace", "y"];
 const motions = ["h", "j", "k", "l", "0", "$", "w", "b", "e", "g", "G"];
 
 // Vim includes the character under the cursor. Both editor APIs use an
@@ -249,12 +270,41 @@ function visualRange(lines, { anchor, head, linewise }) {
   const row = lines[endRow];
   if (!row || startRow < 0) return null;
   if (linewise) {
-    const next = lines[endRow + 1];
-    const from = lines[startRow].start;
-    return { from, to: next?.start ?? row.end, deleteFrom: next ? from : (lines[startRow - 1]?.end ?? from) };
+    return { startRow, endRow, from: lines[startRow].start, to: lines[endRow + 1]?.start ?? row.end };
   }
-  const width = row.text.codePointAt(last - row.start) > 0xffff ? 2 : 1;
-  return { from: first, to: Math.min(last + width, row.end), deleteFrom: first };
+  return { from: first, to: characterRight(row, last) };
+}
+
+function yankSelection(buffer, register, from, to) {
+  const index = buffer.lines.findIndex((line) => line.start === from && line.end === to);
+  // A full structured line retains its enclosing node and children.
+  const selected = index >= 0 && buffer.read(from, to);
+  if (selected && (selected.structure || selected.item?.type === "taskItem")) {
+    saveLines(buffer, register, index, index);
+  } else saveRange(buffer, register, from, to);
+}
+
+function editSelection(buffer, register, key, range, useNativeSelection) {
+  const from = useNativeSelection ? buffer.from : range.from;
+  const to = useNativeSelection ? buffer.to : range.to;
+  if (range.startRow !== undefined && !useNativeSelection) {
+    saveLines(buffer, register, range.startRow, range.endRow);
+    if (key !== "y") removeLines(buffer, range.startRow, range.endRow);
+  } else if (key === "y") {
+    yankSelection(buffer, register, from, to);
+  } else if (saveRange(buffer, register, from, to)) {
+    buffer.remove(from, to);
+  }
+  if (key === "y") buffer.move(from);
+}
+
+function repeatsVisualMode(key, previous) {
+  if (!previous) return false;
+  return key === (previous.linewise ? "V" : "v");
+}
+
+function selectionChanged(buffer, range, previous) {
+  return previous && (range.from !== buffer.from || range.to !== buffer.to);
 }
 
 export function visualKey(buffer, key, previous, register = vimRegister) {
@@ -263,59 +313,39 @@ export function visualKey(buffer, key, previous, register = vimRegister) {
   const range = visualRange(buffer.lines, visual);
   if (!range) return null;
   // A mouse or native selection supersedes a previous keyboard selection.
-  const changed = previous && (range.from !== buffer.from || range.to !== buffer.to);
-  if (key === "y") {
-    const from = changed || !previous ? buffer.from : range.from;
-    const to = changed || !previous ? buffer.to : range.to;
-    if (visual.linewise && !changed) {
-      const first = buffer.lines.findIndex((row) => row.end >= Math.min(visual.anchor, visual.head));
-      const last = buffer.lines.findIndex((row) => row.end >= Math.max(visual.anchor, visual.head));
-      saveLines(buffer, register, first, last);
-    } else {
-      const row = buffer.lines.find((line) => line.start === from && line.end === to);
-      // A full structured line retains its enclosing node and children.
-      const selected = row && buffer.read(from, to);
-      if (selected && (selected.structure || selected.item?.type === "taskItem")) {
-        const index = buffer.lines.indexOf(row);
-        saveLines(buffer, register, index, index);
-      } else saveRange(buffer, register, from, to);
-    }
-    buffer.move(from);
+  const changed = selectionChanged(buffer, range, previous);
+  if (selectionEdits.includes(key)) {
+    editSelection(buffer, register, key, range, changed || !previous);
     return null;
   }
-  if (deleteKeys.includes(key)) {
-    const from = changed || !previous ? buffer.from : range.deleteFrom;
-    const to = changed || !previous ? buffer.to : range.to;
-    if (visual.linewise && !changed && previous) {
-      const first = buffer.lines.findIndex((row) => row.end >= Math.min(visual.anchor, visual.head));
-      const last = buffer.lines.findIndex((row) => row.end >= Math.max(visual.anchor, visual.head));
-      saveLines(buffer, register, first, last);
-      removeLines(buffer, first, last);
-    } else if (saveRange(buffer, register, from, to)) buffer.remove(from, to);
-    return null;
-  }
-  if (key === "Escape" || (previous && (key === "v" || linewise) && linewise === visual.linewise)) {
+  if (key === "Escape" || repeatsVisualMode(key, previous)) {
     buffer.move(visual.head);
     return null;
   }
   if (changed) return null;
   if (key === "v" || linewise) visual.linewise = linewise;
-  if (motions.includes(key)) {
-    const motion = {
-      ...buffer,
-      cursor: visual.head,
-      move: (pos) => {
-        visual.head = pos;
-      },
-    };
-    visual.pending = normalKey(motion, key, visual.pending) === "g" ? "g" : null;
-  }
+  if (motions.includes(key)) moveVisualHead(buffer, key, visual);
+  return selectVisualRange(buffer, visual);
+}
+
+function selectVisualRange(buffer, visual) {
   const selection = visualRange(buffer.lines, visual);
   if (!selection) return null;
   buffer.select(selection.from, selection.to);
   return visual;
 }
 
+function moveVisualHead(buffer, key, visual) {
+  const motion = {
+    ...buffer,
+    cursor: visual.head,
+    move: (pos) => {
+      visual.head = pos;
+    },
+  };
+  visual.pending = normalKey(motion, key, visual.pending) === "g" ? "g" : null;
+}
+
 export function isSelectionCommand(buffer, key) {
-  return key === "v" || key === "V" || (buffer.from !== buffer.to && [...deleteKeys, "y"].includes(key));
+  return key === "v" || key === "V" || (buffer.from !== buffer.to && selectionEdits.includes(key));
 }
