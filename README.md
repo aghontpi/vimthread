@@ -1,15 +1,27 @@
 # Vimthread
 
-[![npm](https://img.shields.io/npm/v/vimthread)](https://www.npmjs.com/package/vimthread)
-[![CI](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.3.1-blue)](https://github.com/aghontpi/vimthread/releases/tag/v0.3.1)
-[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+<div align="center">
+
+<p>
+  <a href="https://www.npmjs.com/package/vimthread"><img src="https://img.shields.io/npm/v/vimthread?style=flat-square" alt="npm version"></a>
+  <a href="https://github.com/aghontpi/vimthread/releases/tag/v0.3.1"><img src="https://img.shields.io/badge/release-v0.3.1-blue?style=flat-square" alt="release v0.3.1"></a>
+  <a href="https://github.com/aghontpi/vimthread/actions/workflows/ci.yml"><img src="https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license GPL-3.0"></a>
+  <br>
+  <img src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=flat-square&logo=javascript&logoColor=white" alt="JavaScript ES modules">
+  <img src="https://img.shields.io/badge/TypeScript-types%20included-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript types included">
+  <img src="https://img.shields.io/badge/Tiptap-3.14%2B-6A00F5?style=flat-square" alt="Tiptap 3.14 or later">
+  <img src="https://img.shields.io/badge/textarea-supported-555555?style=flat-square&logo=html5&logoColor=white" alt="textarea supported">
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-2EA44F?style=flat-square" alt="no runtime dependencies">
+</p>
+
+</div>
 
 > **Lightweight Vim-style editing for textareas and Tiptap editors.**
 >
 > The command engine and both adapters total **5.65 kB gzipped**, excluding editor dependencies.
 >
-> **74 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
+> **236 tests** cover motions, editing commands, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
