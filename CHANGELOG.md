@@ -2,6 +2,13 @@
 
 All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
+## [Unreleased]
+
+### Added
+
+- **Commands** — Add `c`, `cc`, `cw`, `C`, `D`, `.`, `Ctrl-r`, counts, `^`, `r`, `J`, and `f F t T` with `;` and `,`.
+- **API** — Add `endInsert`, an optional `pending` argument to `isSelectionCommand`, and optional `redo`, `replace` and `position` adapter methods.
+
 ## [0.3.1] - 2026-12-30
 
 ### Added

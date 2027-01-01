@@ -1,32 +1,47 @@
 # Vimthread
 
-[![npm](https://img.shields.io/npm/v/vimthread)](https://www.npmjs.com/package/vimthread)
-[![CI](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aghontpi/vimthread/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.3.1-blue)](https://github.com/aghontpi/vimthread/releases/tag/v0.3.1)
-[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+<div align="center">
+
+<p>
+  <a href="https://www.npmjs.com/package/vimthread"><img src="https://img.shields.io/npm/v/vimthread?style=flat-square" alt="npm version"></a>
+  <a href="https://github.com/aghontpi/vimthread/releases/tag/v0.3.1"><img src="https://img.shields.io/badge/release-v0.3.1-blue?style=flat-square" alt="release v0.3.1"></a>
+  <a href="https://github.com/aghontpi/vimthread/actions/workflows/ci.yml"><img src="https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license GPL-3.0"></a>
+  <br>
+  <img src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=flat-square&logo=javascript&logoColor=white" alt="JavaScript ES modules">
+  <img src="https://img.shields.io/badge/TypeScript-types%20included-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript types included">
+  <img src="https://img.shields.io/badge/Tiptap-3.14%2B-6A00F5?style=flat-square" alt="Tiptap 3.14 or later">
+  <img src="https://img.shields.io/badge/textarea-supported-555555?style=flat-square&logo=html5&logoColor=white" alt="textarea supported">
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-2EA44F?style=flat-square" alt="no runtime dependencies">
+</p>
+
+</div>
 
 > **Lightweight Vim-style editing for textareas and Tiptap editors.**
 >
-> The command engine and both adapters total **5.65 kB gzipped**, excluding editor dependencies.
+> The command engine and both adapters total **7.61 kB gzipped**, excluding editor dependencies.
 >
-> **74 tests** cover motions, delete, yank, paste, and rich-text structure. [See what’s tested](#test-coverage).
+> **237 tests** cover motions, editing commands, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
 Vimthread is a lightweight command engine with separate textarea and Tiptap adapters. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
+> [!NOTE]
+> This README describes the `main` branch. The npm release, 0.3.1, does not yet have change commands, redo, repeat, counts, `^`, `r`, `J` or character search. See [Unreleased](CHANGELOG.md#unreleased).
+
 ## Bundle size
 
-The full Vimthread bundle is **15.16 kB minified** and **5.65 kB gzipped**. Import only the adapter you use.
+The full Vimthread bundle is **21.04 kB minified** and **7.61 kB gzipped**. Import only the adapter you use.
 
 | Entry points           | Minified | Gzipped |
 | ---------------------- | -------: | ------: |
-| Command engine         |  5.43 kB | 2.25 kB |
-| Engine + textarea      |  6.48 kB | 2.70 kB |
-| Engine + Tiptap        | 14.20 kB | 5.30 kB |
-| Engine + both adapters | 15.16 kB | 5.65 kB |
+| Command engine         | 11.07 kB | 4.18 kB |
+| Engine + textarea      | 12.21 kB | 4.63 kB |
+| Engine + Tiptap        | 20.00 kB | 7.25 kB |
+| Engine + both adapters | 21.04 kB | 7.61 kB |
 
-Measured on v0.3.1 with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
+Measured on the unreleased source with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
 
 ```sh
 printf '%s\n' 'export * from "./src/index.js";' 'export * from "./src/textarea.js";' 'export * from "./src/tiptap.js";' |
@@ -53,15 +68,35 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 
 | Keys                                      | Behavior                                                     |
 | ----------------------------------------- | ------------------------------------------------------------ |
-| `h j k l`, `0`, `$`, `w b e`, `gg G`      | Move through characters, lines, and words                    |
+| `h j k l`, `0`, `^`, `$`                  | Move by character or line, or to the start or end of a line  |
+| `w b e`, `gg G`                           | Move by word, or to the first or last line                   |
+| `f F t T`, `;` `,`                        | Find a character on the line, then repeat the search         |
 | `i a I A o O`                             | Enter Insert mode, optionally opening a line                 |
-| `x`, `dd`, `dw`, `de`, `d$`               | Delete characters, lines, or motion ranges                   |
+| `x`, `dd`, `dw`, `de`, `d$`, `D`          | Delete characters, lines, or motion ranges                   |
+| `cc`, `cw`, `ce`, `c$`, `C`               | Change lines or motion ranges and enter Insert mode          |
 | `yy`, `yw`, `ye`, `y$`                    | Yank lines or motion ranges                                  |
 | `p P`                                     | Paste after or before the cursor, or below or above the line |
+| `r`, `J`                                  | Replace characters or join lines                             |
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
-| `u`                                       | Undo in the underlying editor when supported                 |
+| `.`                                       | Repeat the last change                                       |
+| `u`, `Ctrl-r`                             | Undo and redo in the underlying editor when supported        |
 
-Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, and macros are currently outside the API. Raw textarea undo depends on browser support for native editing commands.
+- **Operators:** `d`, `c` and `y` take the motions `h l 0 ^ $ w b e f F t T ; ,`, and work linewise with `j k gg G`.
+- **Counts:** they work before motions, operators, `x`, `C`, `D`, `J`, `r`, `p`, `P`, `.`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. They do not repeat inserted text.
+- **Words:** motions distinguish letters, numbers and underscores from punctuation.
+
+### What your key handler needs to do
+
+- Store the result of `normalKey` and pass it back with the next key. It returns the unfinished command, such as `d2` or `cf`, until it has every key.
+- Pass that pending result to `isSelectionCommand`, so that the `v` in `fv` is read as the character to find.
+- Pass redo to `normalKey` as the key `"Ctrl-r"` and call `preventDefault()`.
+- Call `endInsert(buffer, register)` when Insert mode ends, or `.` repeats a change without the text typed after it.
+
+The [textarea example](#use-a-textarea-with-npm) does all four.
+
+### Limits
+
+Vimthread is a Vim-inspired subset. Named registers, text objects, search, macros, marks and `:` commands are outside the API, and so are `s`, `S`, `X`, `Y` and `~`. `.` does not repeat changes made in Visual mode. Raw textarea undo and redo depend on browser support for native editing commands.
 
 ## Structured editing
 
@@ -69,11 +104,13 @@ Linewise commands preserve task checkboxes, nested items, marks, and compatible 
 
 ## Use Vimthread in plain HTML
 
-[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.3.1 from jsDelivr. No npm install or build step is required.
+[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.3.1 from jsDelivr. No npm install or build step is required. Until the next release, the downloaded page has only the 0.3.1 commands.
 
 Click inside the textarea. It starts in Normal mode. Press `i` to type, `Escape` to return to Normal mode, `yy` then `p` to duplicate a line, or `dd` then `p` to move it. See the [HTML guide](docs/html.md) for embedding instructions.
 
 ## Use Vimthread in React
+
+The current component imports `endInsert`, so it needs a release newer than 0.3.1. With 0.3.1, use [the component from that release](https://github.com/aghontpi/vimthread/blob/v0.3.1/docs/VimTextarea.jsx).
 
 After `npm install vimthread`, copy [VimTextarea.jsx](docs/VimTextarea.jsx) into your React app and render it like this
 
@@ -90,7 +127,7 @@ The component keeps a separate register for each editor and shows the active mod
 ## Use a textarea with npm
 
 ```js
-import { isSelectionCommand, normalKey, visualKey } from "vimthread";
+import { endInsert, isSelectionCommand, normalKey, visualKey } from "vimthread";
 import { rawBuffer } from "vimthread/textarea";
 
 const register = {};
@@ -100,27 +137,31 @@ let inserting = false;
 const buffer = () => rawBuffer(input, (value) => saveDraft(value));
 
 input.addEventListener("keydown", (event) => {
-  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  // Ctrl-r is redo; leave every other shortcut to the browser.
+  const redo = !inserting && event.ctrlKey && event.key === "r";
+  if (event.isComposing || (event.ctrlKey && !redo) || event.metaKey || event.altKey) return;
+  const key = redo ? "Ctrl-r" : event.key;
   if (inserting) {
     if (event.key === "Escape") {
       event.preventDefault();
+      endInsert(buffer(), register);
       inserting = false;
     }
     return;
   }
-  if (event.key !== "Escape" && event.key.length !== 1 && !["Delete", "Backspace"].includes(event.key)) return;
+  if (!redo && key !== "Escape" && key.length !== 1 && !["Delete", "Backspace"].includes(key)) return;
   event.preventDefault();
   const current = buffer();
-  if (visual || isSelectionCommand(current, event.key)) {
-    visual = visualKey(current, event.key, visual, register);
+  if (visual || isSelectionCommand(current, key, pending)) {
+    visual = visualKey(current, key, visual, register);
     pending = null;
     return;
   }
-  if (event.key === "Escape") {
+  if (key === "Escape") {
     pending = null;
     return;
   }
-  const result = normalKey(current, event.key, pending, register);
+  const result = normalKey(current, key, pending, register);
   inserting = result === "insert";
   pending = result === "normal" || inserting ? null : result;
 });
@@ -143,17 +184,22 @@ Use the same mode and key handling as the textarea example, replacing the buffer
 
 ## Test coverage
 
-The [74 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
+The [237 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
 
 | Area                                     | What the tests verify                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [Word motions](tests/end-motion.test.js) | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
 | [Registers](tests/register.test.js)      | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
+| [Change commands](tests/change.test.js)  | `cw`, `ce`, `cc`, `C`, `D` and entering Insert mode                                                     |
+| [Counts](tests/count.test.js)            | Counted motions, operators, edits, paste and undo                                                       |
+| [Find and join](tests/find.test.js)      | `^`, `f F t T`, `;`, `,`, `r` and `J`                                                                   |
+| [Redo](tests/redo.test.js)               | `Ctrl-r` in both adapters                                                                               |
+| [Repeat](tests/repeat.test.js)           | `.` after deletes, changes, inserts and pastes                                                          |
 | [Rich text](tests/structure.test.js)     | Lists, task checkboxes, hard breaks, and code blocks                                                    |
 | [Task editing](tests/taskPaste.test.js)  | Nested tasks, checked states, and deleting the last task in a list                                      |
 | [Custom schemas](tests/schema.test.js)   | List numbering, custom attributes, inline marks, and embedded nodes                                     |
 
-The [React example](docs/react.md) was checked separately with React 19 for mode changes, draft updates, isolated registers, `yyp`, and `ddp`.
+The 0.3.1 [React example](docs/react.md) was checked separately with React 19 for mode changes, draft updates, isolated registers, `yyp`, and `ddp`.
 
 ## Development
 

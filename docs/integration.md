@@ -16,6 +16,16 @@ export { richBuffer, copyTaskSelection, pasteTaskClipboard } from "vimthread/tip
 
 The existing editor component can continue calling `normalKey`, `visualKey`, `isSelectionCommand`, `rawBuffer`, and `richBuffer`. Keep the application's current keyboard capture, mode indicator, mobile preferences, and Insert-mode escape sequences. Install matching Tiptap peer versions and run the application's frontend tests and production build.
 
+## Keys added after 0.3.1
+
+Three of the new commands need help from the host's keyboard handler:
+
+- Pass `Ctrl-r` to `normalKey` as the key `"Ctrl-r"` and call `preventDefault()`, which stops the browser from reloading the page.
+- Pass the pending result as the third argument of `isSelectionCommand`, so that the `v` in `fv` or `rv` is not read as Visual mode.
+- Call `endInsert(buffer, register)` when Insert mode ends, so that `.` can type the same text again.
+
+`normalKey` returns the unfinished command, such as `"d2"` or `"cf"`, until it has every key. Store whatever it returns and pass it back.
+
 ## Registers and positions
 
 The default unnamed register is shared by all consumers of the same module instance. Pass an explicit register object as the fourth argument to `normalKey` or `visualKey` to isolate sessions. A register can hold a serialized ProseMirror slice, which allows formatting to survive a rich-text yank and paste. The adapters use the editor’s Markdown parser and serializer when available for structured transfers. Registers are in memory and do not read or write the system clipboard.

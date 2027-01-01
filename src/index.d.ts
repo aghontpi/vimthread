@@ -33,6 +33,11 @@ export interface VimRegister extends Partial<RegisterText> {
   text?: string;
   linewise?: boolean;
   lines?: RegisterText[];
+  /** The last change, repeated by . */
+  change?: { pending: string; key: string; text: string };
+  insertedAt?: number;
+  /** The last f, F, t or T search, repeated by ; and ,. */
+  find?: { kind: "f" | "F" | "t" | "T"; char: string };
 }
 
 /** An adapter snapshots positions and supplies editing operations. Recreate it after each key. */
@@ -45,8 +50,14 @@ export interface VimBuffer {
   select(from: number, to: number): void;
   removeStructures?(rows: VimLine[]): boolean;
   remove(from: number, to: number): void;
+  /** Replaces text in place. Without it, r and J remove and then paste. */
+  replace?(from: number, to: number, text: string): void;
   open(): void;
+  /** The live cursor after an edit. . needs it to type inserted text again. */
+  position?(): number;
   undo(): void;
+  /** Optional so that existing custom adapters keep working. */
+  redo?(): void;
   read(from: number, to: number): RegisterText;
   pasteText(position: number, entry: RegisterText): number;
   pasteLines(line: VimLine, entry: VimRegister & { lines: RegisterText[] }, before: boolean): number;
@@ -59,7 +70,11 @@ export interface VisualState {
   pending?: string | null;
 }
 
-export type NormalResult = "normal" | "insert" | "g" | "d" | "y" | "dg" | "yg";
+/**
+ * "normal" and "insert" name the next mode. Any other string is a command that
+ * is still being typed, such as "d" or "3d": pass it back with the next key.
+ */
+export type NormalResult = "normal" | "insert" | (string & {});
 
 /** Default shared register. Supply your own object to isolate editor sessions. */
 export const vimRegister: VimRegister;
@@ -72,6 +87,9 @@ export function normalKey(
   register?: VimRegister,
 ): NormalResult;
 
+/** Call when Insert mode ends so that . can type the same text again. */
+export function endInsert(buffer: VimBuffer, register: VimRegister): void;
+
 /** Handle one key in Visual mode. A null result exits Visual mode. */
 export function visualKey(
   buffer: VimBuffer,
@@ -80,4 +98,5 @@ export function visualKey(
   register?: VimRegister,
 ): VisualState | null;
 
-export function isSelectionCommand(buffer: VimBuffer, key: string): boolean;
+/** Pass the pending result so that a character for f, t or r is not read as a command. */
+export function isSelectionCommand(buffer: VimBuffer, key: string, pending?: string | null): boolean;

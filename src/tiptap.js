@@ -189,9 +189,12 @@ export function richBuffer(editor) {
     select: (from, to) => editor.commands.setTextSelection({ from, to }),
     move: (pos) => editor.commands.setTextSelection(pos),
     remove: (from, to) => editor.commands.deleteRange({ from, to }),
+    replace: (from, to, text) => editor.view.dispatch(editor.state.tr.insertText(text, from, to)),
+    position: () => editor.state.selection.head,
     removeStructures: (rows) => removeStructures(editor, doc, rows),
     open: () => editor.commands.splitBlock(),
     undo: () => editor.commands.undo(),
+    redo: () => editor.commands.redo(),
     read: (from, to) => {
       return {
         structure: describeStructure(structureAt(doc, { start: from, end: to }), editor.storage.markdown?.serializer),

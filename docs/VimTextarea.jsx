@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { isSelectionCommand, normalKey, visualKey } from "vimthread";
+import { endInsert, isSelectionCommand, normalKey, visualKey } from "vimthread";
 import { rawBuffer } from "vimthread/textarea";
 
 export default function VimTextarea({ initialText = "", onTextChange }) {
@@ -9,22 +9,26 @@ export default function VimTextarea({ initialText = "", onTextChange }) {
   const [mode, setMode] = useState("Normal");
 
   function handleKeyDown(event) {
-    const { key, currentTarget } = event;
-    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { currentTarget } = event;
+    // Ctrl-r is redo; leave every other shortcut to the browser.
+    const redo = mode !== "Insert" && event.ctrlKey && event.key === "r";
+    if (event.nativeEvent.isComposing || (event.ctrlKey && !redo) || event.metaKey || event.altKey) return;
+    const key = redo ? "Ctrl-r" : event.key;
 
     if (mode === "Insert") {
       if (key === "Escape") {
         event.preventDefault();
+        endInsert(rawBuffer(currentTarget, onTextChange ?? (() => {})), register.current);
         setMode("Normal");
       }
       return;
     }
 
-    if (key.length !== 1 && !["Escape", "Delete", "Backspace"].includes(key)) return;
+    if (!redo && key.length !== 1 && !["Escape", "Delete", "Backspace"].includes(key)) return;
     event.preventDefault();
     const buffer = rawBuffer(currentTarget, onTextChange ?? (() => {}));
 
-    if (visual.current || isSelectionCommand(buffer, key)) {
+    if (visual.current || isSelectionCommand(buffer, key, pending.current)) {
       visual.current = visualKey(buffer, key, visual.current, register.current);
       pending.current = null;
       setMode(visual.current ? "Visual" : "Normal");
