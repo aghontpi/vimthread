@@ -1,4 +1,4 @@
-import { characterRight, rowIndex } from "./motions.js";
+import { characterRight, lastCharacter, rowIndex } from "./motions.js";
 
 function replaceText(buffer, from, to, text) {
   if (buffer.replace) buffer.replace(from, to, text);
@@ -20,6 +20,39 @@ export function replaceCharacters(buffer, char, count) {
   }
   replaceText(buffer, cursor, end, char.repeat(count));
   buffer.move(cursor + char.length * (count - 1));
+}
+
+// A letter whose other case has a different length, such as İ, is left alone.
+function swapCase(char) {
+  const lower = char.toLowerCase();
+  const swapped = char === lower ? char.toUpperCase() : lower;
+  return swapped.length === char.length ? swapped : char;
+}
+
+export function toggleCase(text) {
+  return Array.from(text, swapCase).join("");
+}
+
+// Rewrite part of a row. A rich adapter transforms in place to keep each mark.
+export function mapText(buffer, row, from, to, map) {
+  const text = row.text.slice(from - row.start, to - row.start);
+  const next = map(text);
+  if (next === text) return;
+  if (buffer.transform) buffer.transform(from, to, map);
+  else replaceText(buffer, from, to, next);
+}
+
+/** ~: switch the case of count characters and move past them. */
+export function toggleCharacters(buffer, count) {
+  const { lines, cursor } = buffer;
+  const row = lines[rowIndex(lines, cursor)];
+  let end = cursor;
+  for (let i = 0; i < count && end < row.end; i++) end = characterRight(row, end);
+  if (end === cursor) return;
+  mapText(buffer, row, cursor, end, toggleCase);
+  buffer.move(Math.min(end, lastCharacter(row)));
+  // Like Vim, . repeats ~ even over characters that have no case.
+  buffer.changed = true;
 }
 
 /** J: join the following rows with single spaces. */

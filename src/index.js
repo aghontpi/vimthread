@@ -1,4 +1,4 @@
-import { joinLines, replaceCharacters } from "./edits.js";
+import { joinLines, replaceCharacters, toggleCharacters } from "./edits.js";
 import {
   characterRight,
   cursorTarget,
@@ -281,23 +281,28 @@ function repeatEdit(count, edit) {
   for (let i = 0; i < count; i++) edit();
 }
 
-function toLineEnd(buffer, register, command) {
-  const operator = command.key === "C" ? "c" : "d";
-  return applyOperator(buffer, register, { ...command, key: "$", operator });
+// A key that is short for an operator and a motion, such as D for d$.
+function shorthand(operator, motion) {
+  return (buffer, register, command) => applyOperator(buffer, register, { ...command, key: motion, operator });
 }
 
 const edits = {
-  x: (buffer, register, command) => applyRangeOperator(buffer, register, { ...command, key: "l", operator: "d" }),
+  x: shorthand("d", "l"),
+  X: shorthand("d", "h"),
+  s: shorthand("c", "l"),
+  S: shorthand("c", "c"),
+  Y: shorthand("y", "y"),
+  "~": (buffer, register, { count }) => toggleCharacters(buffer, count),
   p: (buffer, register, { count }) => pasteRegister(buffer, register, false, count),
   P: (buffer, register, { count }) => pasteRegister(buffer, register, true, count),
   u: (buffer, register, { count }) => repeatEdit(count, () => buffer.undo()),
   "Ctrl-r": (buffer, register, { count }) => repeatEdit(count, () => buffer.redo?.()),
   J: (buffer, register, { count }) => joinLines(buffer, count),
-  C: toLineEnd,
-  D: toLineEnd,
+  C: shorthand("c", "$"),
+  D: shorthand("d", "$"),
 };
 
-// Only C returns a mode; the other edits stay in Normal mode.
+// s, S and C return "insert"; the other edits stay in Normal mode.
 function editAtCursor(buffer, register, command) {
   if (!Object.hasOwn(edits, command.key)) return "normal";
   return edits[command.key](buffer, register, command) ?? "normal";

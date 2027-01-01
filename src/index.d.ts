@@ -52,6 +52,8 @@ export interface VimBuffer {
   remove(from: number, to: number): void;
   /** Replaces text in place. Without it, r and J remove and then paste. */
   replace?(from: number, to: number, text: string): void;
+  /** Rewrites text within one row, keeping its formatting. ~ uses replace without it. */
+  transform?(from: number, to: number, map: (text: string) => string): void;
   open(): void;
   /** The live cursor after an edit. . needs it to type inserted text again. */
   position?(): number;

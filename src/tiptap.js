@@ -149,6 +149,23 @@ function removeStructures(editor, doc, rows) {
   return true;
 }
 
+// Rewrite text node by node so that every piece keeps its own marks.
+function transformText(editor, from, to, map) {
+  const { doc, schema, tr } = editor.state;
+  const edits = [];
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isText) return;
+    const start = Math.max(from, pos);
+    const end = Math.min(to, pos + node.nodeSize);
+    const text = node.text.slice(start - pos, end - pos);
+    const next = map(text);
+    if (next !== text) edits.push({ start, end, content: schema.text(next, node.marks) });
+  });
+  // Apply from the end so that earlier positions stay valid.
+  for (const { start, end, content } of edits.reverse()) tr.replaceWith(start, end, content);
+  editor.view.dispatch(tr);
+}
+
 function leafText(node) {
   if (node.type.name === "hardBreak") return "\n";
   if (node.type.name === "mention") return "@" + (node.attrs.label || node.attrs.id);
@@ -190,6 +207,7 @@ export function richBuffer(editor) {
     move: (pos) => editor.commands.setTextSelection(pos),
     remove: (from, to) => editor.commands.deleteRange({ from, to }),
     replace: (from, to, text) => editor.view.dispatch(editor.state.tr.insertText(text, from, to)),
+    transform: (from, to, map) => transformText(editor, from, to, map),
     position: () => editor.state.selection.head,
     removeStructures: (rows) => removeStructures(editor, doc, rows),
     open: () => editor.commands.splitBlock(),
