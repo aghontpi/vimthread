@@ -4,7 +4,7 @@ Vimthread originated in OpenTasks's Vim editor. Its API matches the original com
 
 ## Install and replace the local module
 
-Install the published package with `pnpm add --save-exact vimthread@0.3.1` in the OpenTasks frontend and commit the updated lockfile.
+Install the published package with `pnpm add --save-exact vimthread@0.4.0` in the OpenTasks frontend and commit the updated lockfile.
 
 Replace the implementation of the application's `TiptapEditor/vim.js` with these re-exports, retaining the local import path while migrating.
 

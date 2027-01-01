@@ -7,8 +7,8 @@ To embed the example in an existing page, copy the module script from the exampl
 ```html
 <textarea id="editor" rows="8" cols="48"></textarea>
 <script type="module">
-  import { isSelectionCommand, normalKey, visualKey } from "https://cdn.jsdelivr.net/npm/vimthread@0.3.1/src/index.js";
-  import { rawBuffer } from "https://cdn.jsdelivr.net/npm/vimthread@0.3.1/src/textarea.js";
+  import { isSelectionCommand, normalKey, visualKey } from "https://cdn.jsdelivr.net/npm/vimthread@0.4.0/src/index.js";
+  import { rawBuffer } from "https://cdn.jsdelivr.net/npm/vimthread@0.4.0/src/textarea.js";
   // Copy the keydown handler and its state from textarea.html here.
 </script>
 ```
