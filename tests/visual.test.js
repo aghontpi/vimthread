@@ -305,3 +305,67 @@ it("keeps marks when switching case or replacing a Visual selection", () => {
     app.destroy();
   }
 });
+
+describe.each(["raw", "rich"])("Visual > and < in %s mode", (kind) => {
+  let app;
+  const open = (rows) => (app = makeEditor(kind, rows));
+  afterEach(() => app.destroy());
+
+  it("indents the selected lines by two spaces", () => {
+    open(["a", "b", "c"]);
+    app.key("Vj>");
+    expect(app.lines()).toEqual(["  a", "  b", "c"]);
+    expect(app.position()).toEqual([0, 2]);
+    expect(app.visual()).toBeNull();
+  });
+
+  it("indents whole lines from a character selection and takes a count", () => {
+    open(["ab", "", "cd"]);
+    app.move(0, 1);
+    app.key("vjj2>");
+    expect(app.lines()).toEqual(["    ab", "", "    cd"]);
+  });
+
+  it("outdents by a level and stops at the margin", () => {
+    open(["     a", " b", "c"]);
+    app.key("VG<");
+    expect(app.lines()).toEqual(["   a", "b", "c"]);
+    expect(app.position()).toEqual([0, 3]);
+    app.key("VG9<");
+    expect(app.lines()).toEqual(["a", "b", "c"]);
+  });
+
+  it("repeats an indent on as many lines", () => {
+    open(["a", "b", "c", "d"]);
+    app.key("Vj>jj.");
+    expect(app.lines()).toEqual(["  a", "  b", "  c", "  d"]);
+  });
+});
+
+describe("Visual > and < in rich lists", () => {
+  const list = "<ul><li><p>a</p></li><li><p>b</p></li><li><p>c</p></li></ul>";
+
+  it("nests and lifts list items", () => {
+    const app = makeEditor("rich", { html: list });
+    try {
+      app.move(1);
+      app.key("Vj>");
+      expect(app.editor.getHTML()).toContain("<li><p>a</p><ul><li><p>b</p></li><li><p>c</p></li></ul></li>");
+      expect(app.position()).toEqual([1, 0]);
+      app.key("Vj<");
+      expect(app.editor.getHTML()).toContain(list);
+    } finally {
+      app.destroy();
+    }
+  });
+
+  it("stays in the list at the margin and for its first item", () => {
+    const app = makeEditor("rich", { html: list });
+    try {
+      app.key("V<V>");
+      expect(app.editor.getHTML()).toContain(list);
+    } finally {
+      app.destroy();
+    }
+  });
+});

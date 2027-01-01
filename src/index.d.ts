@@ -62,6 +62,8 @@ export interface VimBuffer {
   replace?(from: number, to: number, text: string): void;
   /** Rewrites text within one row, keeping its formatting. ~ uses replace without it. */
   transform?(from: number, to: number, map: (text: string) => string): void;
+  /** Indents or outdents rows. Return false to let > and < use spaces. */
+  shift?(rows: VimLine[], levels: number): boolean;
   open(): void;
   /** A fresh buffer after an edit. Visual p needs it to paste lines. */
   snapshot?(): VimBuffer;

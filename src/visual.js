@@ -1,5 +1,5 @@
 // Visual mode: a selection that motions extend and operators act on.
-import { joinLines, mapText, toggleCase } from "./edits.js";
+import { joinLines, mapText, shiftRows, toggleCase } from "./edits.js";
 import { characterLeft, characterRight, isCursorMotion, rowIndex } from "./motions.js";
 import { applyLineOperator, pasteCharacters, pasteLinewise, removeLines, saveLines, saveRange } from "./operators.js";
 import { insertAgain, recordChange, trackChanges } from "./repeat.js";
@@ -119,6 +119,14 @@ function toggle(buffer, register, area) {
   mapArea(buffer, area, toggleCase);
 }
 
+function indent(buffer, register, area, count) {
+  shiftRows(buffer, area.startRow, area.endRow, count);
+}
+
+function outdent(buffer, register, area, count) {
+  shiftRows(buffer, area.startRow, area.endRow, -count);
+}
+
 // r overwrites every selected character with the one typed after it.
 function replace(buffer, register, area, command) {
   mapArea(buffer, area, (text) => command.char.repeat(Array.from(text).length));
@@ -135,6 +143,8 @@ const operators = {
   p: paste,
   J: join,
   "~": toggle,
+  ">": indent,
+  "<": outdent,
 };
 
 // r is not in the table: it waits for the character to write.

@@ -166,6 +166,28 @@ function transformText(editor, from, to, map) {
   editor.view.dispatch(tr);
 }
 
+function isNestedItem($pos, type) {
+  for (let depth = $pos.depth; depth > 2; depth--) {
+    if ($pos.node(depth).type === type) return $pos.node(depth - 2).type === type;
+  }
+  return false;
+}
+
+// A list is indented by nesting its items. Other rows are left to the engine.
+function shiftItems(editor, doc, rows, levels) {
+  const unit = structureAt(doc, rows[0]);
+  if (unit?.kind !== "item" || !unit.container.type.isInGroup("list")) return false;
+  const { type } = unit.node;
+  editor.commands.setTextSelection({ from: rows[0].start, to: rows.at(-1).end });
+  for (let i = 0; i < Math.abs(levels); i++) {
+    if (levels > 0) editor.commands.sinkListItem(type.name);
+    // Like Vim, < stops at the margin instead of leaving the list.
+    else if (isNestedItem(editor.state.selection.$from, type)) editor.commands.liftListItem(type.name);
+  }
+  editor.commands.setTextSelection(editor.state.selection.from);
+  return true;
+}
+
 function leafText(node) {
   if (node.type.name === "hardBreak") return "\n";
   if (node.type.name === "mention") return "@" + (node.attrs.label || node.attrs.id);
@@ -211,6 +233,7 @@ export function richBuffer(editor) {
     transform: (from, to, map) => transformText(editor, from, to, map),
     position: () => editor.state.selection.head,
     removeStructures: (rows) => removeStructures(editor, doc, rows),
+    shift: (rows, levels) => shiftItems(editor, doc, rows, levels),
     open: () => editor.commands.splitBlock(),
     undo: () => editor.commands.undo(),
     redo: () => editor.commands.redo(),
