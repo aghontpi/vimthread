@@ -273,6 +273,7 @@ function editAtCursor(buffer, key, register, index) {
     if (saveRange(buffer, register, cursor, right)) buffer.remove(cursor, right);
   } else if (key === "p" || key === "P") pasteRegister(buffer, register, index, key === "P");
   else if (key === "u") buffer.undo();
+  else if (key === "Ctrl-r") buffer.redo?.();
   else if (key === "C" || key === "D") return applyOperator(buffer, "$", key.toLowerCase(), register, index);
   return "normal";
 }

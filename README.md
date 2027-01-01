@@ -61,9 +61,9 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 | `D`                                       | Delete to the end of the line                                |
 | `p P`                                     | Paste after or before the cursor, or below or above the line |
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
-| `u`                                       | Undo in the underlying editor when supported                 |
+| `u`, `Ctrl-r`                             | Undo and redo in the underlying editor when supported        |
 
-Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, and macros are currently outside the API. Raw textarea undo depends on browser support for native editing commands.
+Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, and macros are currently outside the API. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
 
 ## Structured editing
 
@@ -102,7 +102,10 @@ let inserting = false;
 const buffer = () => rawBuffer(input, (value) => saveDraft(value));
 
 input.addEventListener("keydown", (event) => {
-  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  // Ctrl-r is redo; leave every other shortcut to the browser.
+  const redo = !inserting && event.ctrlKey && event.key === "r";
+  if (event.isComposing || (event.ctrlKey && !redo) || event.metaKey || event.altKey) return;
+  const key = redo ? "Ctrl-r" : event.key;
   if (inserting) {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -110,19 +113,19 @@ input.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (event.key !== "Escape" && event.key.length !== 1 && !["Delete", "Backspace"].includes(event.key)) return;
+  if (!redo && key !== "Escape" && key.length !== 1 && !["Delete", "Backspace"].includes(key)) return;
   event.preventDefault();
   const current = buffer();
-  if (visual || isSelectionCommand(current, event.key)) {
-    visual = visualKey(current, event.key, visual, register);
+  if (visual || isSelectionCommand(current, key)) {
+    visual = visualKey(current, key, visual, register);
     pending = null;
     return;
   }
-  if (event.key === "Escape") {
+  if (key === "Escape") {
     pending = null;
     return;
   }
-  const result = normalKey(current, event.key, pending, register);
+  const result = normalKey(current, key, pending, register);
   inserting = result === "insert";
   pending = result === "normal" || inserting ? null : result;
 });

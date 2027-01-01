@@ -21,6 +21,7 @@ export function rawBuffer(input, update) {
     remove: (from, to) => replace(from, to, ""),
     open: () => replace(input.selectionStart, input.selectionEnd, "\n"),
     undo: () => document.execCommand?.("undo"),
+    redo: () => document.execCommand?.("redo"),
     read: (from, to) => {
       const text = input.value.slice(from, to);
       const match =

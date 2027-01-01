@@ -192,6 +192,7 @@ export function richBuffer(editor) {
     removeStructures: (rows) => removeStructures(editor, doc, rows),
     open: () => editor.commands.splitBlock(),
     undo: () => editor.commands.undo(),
+    redo: () => editor.commands.redo(),
     read: (from, to) => {
       return {
         structure: describeStructure(structureAt(doc, { start: from, end: to }), editor.storage.markdown?.serializer),

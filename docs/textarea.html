@@ -30,7 +30,10 @@ Third line</textarea
       const buffer = () => rawBuffer(input, () => {});
 
       input.addEventListener("keydown", (event) => {
-        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        // Ctrl-r is redo; leave every other shortcut to the browser.
+        const redo = !inserting && event.ctrlKey && event.key === "r";
+        if (event.isComposing || (event.ctrlKey && !redo) || event.metaKey || event.altKey) return;
+        const key = redo ? "Ctrl-r" : event.key;
         if (inserting) {
           if (event.key === "Escape") {
             event.preventDefault();
@@ -38,19 +41,19 @@ Third line</textarea
           }
           return;
         }
-        if (event.key !== "Escape" && event.key.length !== 1 && !["Delete", "Backspace"].includes(event.key)) return;
+        if (!redo && key !== "Escape" && key.length !== 1 && !["Delete", "Backspace"].includes(key)) return;
         event.preventDefault();
         const current = buffer();
-        if (visual || isSelectionCommand(current, event.key)) {
-          visual = visualKey(current, event.key, visual, register);
+        if (visual || isSelectionCommand(current, key)) {
+          visual = visualKey(current, key, visual, register);
           pending = null;
           return;
         }
-        if (event.key === "Escape") {
+        if (key === "Escape") {
           pending = null;
           return;
         }
-        const result = normalKey(current, event.key, pending, register);
+        const result = normalKey(current, key, pending, register);
         inserting = result === "insert";
         pending = result === "normal" || inserting ? null : result;
       });

@@ -47,6 +47,8 @@ export interface VimBuffer {
   remove(from: number, to: number): void;
   open(): void;
   undo(): void;
+  /** Optional so that existing custom adapters keep working. */
+  redo?(): void;
   read(from: number, to: number): RegisterText;
   pasteText(position: number, entry: RegisterText): number;
   pasteLines(line: VimLine, entry: VimRegister & { lines: RegisterText[] }, before: boolean): number;
