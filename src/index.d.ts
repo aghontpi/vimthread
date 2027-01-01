@@ -82,6 +82,8 @@ export interface VisualState {
   head: number;
   linewise: boolean;
   pending?: string | null;
+  /** The text object that made the selection, so that asking again widens it. */
+  object?: string;
 }
 
 /**

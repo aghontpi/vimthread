@@ -243,17 +243,37 @@ function extendByWord(lines, visual, around, count) {
   if (object) visual.head = forward ? object.last : object.from;
 }
 
+// The Visual state that covers an object, or null for an empty one.
+function selectionOf(lines, object) {
+  if (!object) return null;
+  if (object.linewise) {
+    return { anchor: lines[object.startRow].start, head: lines[object.endRow].start, linewise: true };
+  }
+  if (object.to <= object.from) return null;
+  return { anchor: object.from, head: object.last, linewise: false };
+}
+
+function sameSelection(visual, next) {
+  const ends = ({ anchor, head }) => [Math.min(anchor, head), Math.max(anchor, head)].join();
+  return visual.linewise === next.linewise && ends(visual) === ends(next);
+}
+
 // The key that completes i or a. Anything else cancels it.
 function selectObject(buffer, key, visual) {
   const { lines } = buffer;
   const around = visual.pending.endsWith("a");
   const count = Number(visual.pending.slice(0, -1)) || 1;
   visual.pending = null;
+  const context = { lines, cursor: visual.head };
   if (key === "w" && visual.anchor !== visual.head && !visual.linewise) {
     extendByWord(lines, visual, around, count);
   } else {
-    const object = textObject({ lines, cursor: visual.head }, key, around, count);
-    if (object) Object.assign(visual, { anchor: object.from, head: object.last, linewise: false });
+    let next = selectionOf(lines, textObject(context, key, around, count));
+    // Asking for the selected block again takes the one around it.
+    if (next && visual.object === key && sameSelection(visual, next)) {
+      next = selectionOf(lines, textObject(context, key, around, count + 1));
+    }
+    if (next) Object.assign(visual, next, { object: key });
   }
   return selectVisualRange(buffer, visual);
 }
