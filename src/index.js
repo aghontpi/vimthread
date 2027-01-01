@@ -1,6 +1,8 @@
+import { joinLines, replaceCharacters } from "./edits.js";
 import {
   characterRight,
   cursorTarget,
+  findTarget,
   isCursorMotion,
   isRangeMotion,
   lastCharacter,
@@ -116,9 +118,13 @@ function applyRangeOperator(buffer, register, command) {
   else buffer.remove(from, to);
 }
 
+function startsPrefix(key) {
+  return key.length === 1 && "gfFtTr".includes(key);
+}
+
 function applyOperator(buffer, register, command) {
   const { key, operator, prefix, pending } = command;
-  if (key === "g" && !prefix) return pending + "g";
+  if (!prefix && startsPrefix(key) && key !== "r") return pending + key;
   const target = lineTarget(buffer, command);
   if (target !== undefined) applyLineOperator(buffer, register, operator, target);
   else if (!prefix && isRangeMotion(key)) applyRangeOperator(buffer, register, command);
@@ -153,7 +159,7 @@ function enterInsertMode(buffer, row, key) {
 }
 
 // A pending command is typed as: count, operator, count, prefix.
-const pendingShape = /^(\d*)([dyc]?)(\d*)(g?)$/;
+const pendingShape = /^(\d*)([dyc]?)(\d*)([gfFtTr]?)$/;
 const maxCount = 9999;
 
 function parseCommand(key, pending) {
@@ -181,6 +187,38 @@ function moveCursor(buffer, command) {
   buffer.move(cursorTarget(command.key, { ...command, lines, cursor }));
 }
 
+function isFind({ key, prefix }) {
+  return prefix ? "fFtT".includes(prefix) : key === ";" || key === ",";
+}
+
+// ; repeats the last search and , repeats it the other way.
+function requestedFind(register, { key, prefix }) {
+  if (prefix) {
+    if (Array.from(key).length !== 1) return null;
+    register.find = { kind: prefix, char: key };
+    return register.find;
+  }
+  const { find } = register;
+  if (!find || key === ";") return find;
+  const reversed = find.kind === find.kind.toLowerCase() ? find.kind.toUpperCase() : find.kind.toLowerCase();
+  return { ...find, kind: reversed };
+}
+
+function applyFind(buffer, register, command) {
+  const find = requestedFind(register, command);
+  if (!find) return "normal";
+  const { lines, cursor } = buffer;
+  const target = findTarget({ ...command, lines, cursor }, find, !command.prefix);
+  if (!target) return "normal";
+  const { operator } = command;
+  if (!operator) buffer.move(target.position);
+  else if (saveRange(buffer, register, target.from, target.to)) {
+    if (operator === "y") buffer.move(target.from);
+    else buffer.remove(target.from, target.to);
+  }
+  return operator === "c" ? "insert" : "normal";
+}
+
 // gg goes to the first row, or to the counted one.
 function jumpToRow(buffer, command) {
   if (command.key !== "g") return "normal";
@@ -188,14 +226,25 @@ function jumpToRow(buffer, command) {
   return "normal";
 }
 
+// Handles a key that completes or extends a command already being typed.
+function continueCommand(buffer, register, command) {
+  if (command.prefix === "r") {
+    replaceCharacters(buffer, command.key, command.count);
+    return "normal";
+  }
+  if (isFind(command)) return applyFind(buffer, register, command);
+  if (command.operator) return applyOperator(buffer, register, command);
+  if (command.prefix) return jumpToRow(buffer, command);
+}
+
 export function normalKey(buffer, key, pending, register = vimRegister) {
   const index = rowIndex(buffer.lines, buffer.cursor);
   const command = index < 0 ? null : parseCommand(key, pending);
   if (!command) return "normal";
   if (isCountDigit(command)) return command.pending + key;
-  if (command.operator) return applyOperator(buffer, register, command);
-  if (command.prefix) return jumpToRow(buffer, command);
-  if (key === "g" || operators.includes(key)) return command.pending + key;
+  const result = continueCommand(buffer, register, command);
+  if (result !== undefined) return result;
+  if (startsPrefix(key) || operators.includes(key)) return command.pending + key;
   if (insertKeys.includes(key)) return enterInsertMode(buffer, buffer.lines[index], key);
   if (isCursorMotion(key)) {
     moveCursor(buffer, command);
@@ -204,16 +253,30 @@ export function normalKey(buffer, key, pending, register = vimRegister) {
   return editAtCursor(buffer, register, command);
 }
 
+function repeatEdit(count, edit) {
+  for (let i = 0; i < count; i++) edit();
+}
+
+function toLineEnd(buffer, register, command) {
+  const operator = command.key === "C" ? "c" : "d";
+  return applyOperator(buffer, register, { ...command, key: "$", operator });
+}
+
+const edits = {
+  x: (buffer, register, command) => applyRangeOperator(buffer, register, { ...command, key: "l", operator: "d" }),
+  p: (buffer, register, { count }) => pasteRegister(buffer, register, false, count),
+  P: (buffer, register, { count }) => pasteRegister(buffer, register, true, count),
+  u: (buffer, register, { count }) => repeatEdit(count, () => buffer.undo()),
+  "Ctrl-r": (buffer, register, { count }) => repeatEdit(count, () => buffer.redo?.()),
+  J: (buffer, register, { count }) => joinLines(buffer, count),
+  C: toLineEnd,
+  D: toLineEnd,
+};
+
+// Only C returns a mode; the other edits stay in Normal mode.
 function editAtCursor(buffer, register, command) {
-  const { key, count } = command;
-  if (key === "x") applyRangeOperator(buffer, register, { ...command, key: "l", operator: "d" });
-  else if (key === "p" || key === "P") pasteRegister(buffer, register, key === "P", count);
-  else if (key === "u") for (let i = 0; i < count; i++) buffer.undo();
-  else if (key === "Ctrl-r") for (let i = 0; i < count; i++) buffer.redo?.();
-  else if (key === "C" || key === "D") {
-    return applyOperator(buffer, register, { ...command, key: "$", operator: key === "C" ? "c" : "d" });
-  }
-  return "normal";
+  if (!Object.hasOwn(edits, command.key)) return "normal";
+  return edits[command.key](buffer, register, command) ?? "normal";
 }
 
 const operators = ["d", "y", "c"];
@@ -274,18 +337,25 @@ export function visualKey(buffer, key, previous, register = vimRegister) {
   if (!range) return null;
   // A mouse or native selection supersedes a previous keyboard selection.
   const changed = selectionChanged(buffer, range, previous);
-  if (selectionEdits.includes(key)) {
+  // While f or t waits for its character, no key is a command.
+  const typing = awaitsCharacter(visual.pending);
+  if (!typing && selectionEdits.includes(key)) {
     editSelection(buffer, register, key, range, changed || !previous);
     return null;
   }
-  if (key === "Escape" || repeatsVisualMode(key, previous)) {
+  if (!typing && (key === "Escape" || repeatsVisualMode(key, previous))) {
     buffer.move(visual.head);
     return null;
   }
   if (changed) return null;
-  if (key === "v" || linewise) visual.linewise = linewise;
-  if (isMotionKey(key)) moveVisualHead(buffer, key, visual);
+  updateVisual(buffer, key, visual, register);
   return selectVisualRange(buffer, visual);
+}
+
+function updateVisual(buffer, key, visual, register) {
+  const typing = awaitsCharacter(visual.pending);
+  if (!typing && (key === "v" || key === "V")) visual.linewise = key === "V";
+  else if (typing || isMotionKey(key)) moveVisualHead(buffer, key, visual, register);
 }
 
 function selectVisualRange(buffer, visual) {
@@ -296,10 +366,10 @@ function selectVisualRange(buffer, visual) {
 }
 
 function isMotionKey(key) {
-  return key === "g" || /^\d$/.test(key) || isCursorMotion(key);
+  return /^[\dgfFtT;,]$/.test(key) || isCursorMotion(key);
 }
 
-function moveVisualHead(buffer, key, visual) {
+function moveVisualHead(buffer, key, visual, register) {
   const motion = {
     ...buffer,
     cursor: visual.head,
@@ -307,10 +377,15 @@ function moveVisualHead(buffer, key, visual) {
       visual.head = pos;
     },
   };
-  const result = normalKey(motion, key, visual.pending);
+  const result = normalKey(motion, key, visual.pending, register);
   visual.pending = result === "normal" ? null : result;
 }
 
-export function isSelectionCommand(buffer, key) {
+function awaitsCharacter(pending) {
+  return /[fFtTr]$/.test(pending ?? "");
+}
+
+export function isSelectionCommand(buffer, key, pending) {
+  if (awaitsCharacter(pending)) return false;
   return key === "v" || key === "V" || (buffer.from !== buffer.to && selectionEdits.includes(key));
 }

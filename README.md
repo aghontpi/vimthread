@@ -55,6 +55,8 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 | ----------------------------------------- | ------------------------------------------------------------ |
 | `h j k l`, `0`, `$`, `w b e`, `gg G`      | Move through characters, lines, and words                    |
 | `i a I A o O`                             | Enter Insert mode, optionally opening a line                 |
+| `^`, `f F t T`, `;` `,`                   | Go to the first non-blank or find a character on the line    |
+| `r`, `J`                                  | Replace characters or join lines                             |
 | `x`, `dd`, `dw`, `de`, `d$`               | Delete characters, lines, or motion ranges                   |
 | `yy`, `yw`, `ye`, `y$`                    | Yank lines or motion ranges                                  |
 | `cc`, `cw`, `ce`, `c$`, `C`               | Change lines or motion ranges and enter Insert mode          |
@@ -63,7 +65,7 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
 | `u`, `Ctrl-r`                             | Undo and redo in the underlying editor when supported        |
 
-Counts work before motions, operators, `x`, `C`, `D`, `p`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. Counts do not repeat inserted text. Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Registers by name, text objects, search, and macros are currently outside the API. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
+Counts work before motions, operators, `x`, `C`, `D`, `p`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. Counts do not repeat inserted text. Pass the pending result to `isSelectionCommand` so that the `v` in `fv` is read as the character to find. Operators also support `f F t T ; , ^` and `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Registers by name, text objects, search, and macros are currently outside the API. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
 
 ## Structured editing
 
@@ -116,7 +118,7 @@ input.addEventListener("keydown", (event) => {
   if (!redo && key !== "Escape" && key.length !== 1 && !["Delete", "Backspace"].includes(key)) return;
   event.preventDefault();
   const current = buffer();
-  if (visual || isSelectionCommand(current, key)) {
+  if (visual || isSelectionCommand(current, key, pending)) {
     visual = visualKey(current, key, visual, register);
     pending = null;
     return;

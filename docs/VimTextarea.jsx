@@ -27,7 +27,7 @@ export default function VimTextarea({ initialText = "", onTextChange }) {
     event.preventDefault();
     const buffer = rawBuffer(currentTarget, onTextChange ?? (() => {}));
 
-    if (visual.current || isSelectionCommand(buffer, key)) {
+    if (visual.current || isSelectionCommand(buffer, key, pending.current)) {
       visual.current = visualKey(buffer, key, visual.current, register.current);
       pending.current = null;
       setMode(visual.current ? "Visual" : "Normal");

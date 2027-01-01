@@ -44,7 +44,7 @@ Third line</textarea
         if (!redo && key !== "Escape" && key.length !== 1 && !["Delete", "Backspace"].includes(key)) return;
         event.preventDefault();
         const current = buffer();
-        if (visual || isSelectionCommand(current, key)) {
+        if (visual || isSelectionCommand(current, key, pending)) {
           visual = visualKey(current, key, visual, register);
           pending = null;
           return;

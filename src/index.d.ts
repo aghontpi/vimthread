@@ -33,6 +33,8 @@ export interface VimRegister extends Partial<RegisterText> {
   text?: string;
   linewise?: boolean;
   lines?: RegisterText[];
+  /** The last f, F, t or T search, repeated by ; and ,. */
+  find?: { kind: "f" | "F" | "t" | "T"; char: string };
 }
 
 /** An adapter snapshots positions and supplies editing operations. Recreate it after each key. */
@@ -45,6 +47,8 @@ export interface VimBuffer {
   select(from: number, to: number): void;
   removeStructures?(rows: VimLine[]): boolean;
   remove(from: number, to: number): void;
+  /** Replaces text in place. Without it, r and J remove and then paste. */
+  replace?(from: number, to: number, text: string): void;
   open(): void;
   undo(): void;
   /** Optional so that existing custom adapters keep working. */
@@ -86,4 +90,5 @@ export function visualKey(
   register?: VimRegister,
 ): VisualState | null;
 
-export function isSelectionCommand(buffer: VimBuffer, key: string): boolean;
+/** Pass the pending result so that a character for f, t or r is not read as a command. */
+export function isSelectionCommand(buffer: VimBuffer, key: string, pending?: string | null): boolean;

@@ -80,7 +80,14 @@ function wordEnd(lines, pos) {
   return row ? characterLeft(row, end) : pos;
 }
 
+function firstNonBlank({ lines, cursor }) {
+  const row = lines[rowIndex(lines, cursor)];
+  const indent = row.text.length - row.text.trimStart().length;
+  return Math.min(row.start + indent, lastCharacter(row));
+}
+
 const cursorMotions = {
+  "^": firstNonBlank,
   h: ({ lines, cursor, count }) => repeat(count, cursor, (pos) => characterLeft(lines[rowIndex(lines, pos)], pos)),
   l: ({ lines, cursor, count }) =>
     repeat(count, cursor, (pos) => {
@@ -125,6 +132,7 @@ function nextEnds(lines, end, count) {
 
 // Operators use exclusive ends, which differ from where the cursor would land.
 const rangeMotions = {
+  "^": firstNonBlank,
   h: cursorMotions.h,
   l: ({ lines, cursor, count }) => repeat(count, cursor, (pos) => characterRight(lines[rowIndex(lines, pos)], pos)),
   0: cursorMotions[0],
@@ -147,4 +155,37 @@ export function isRangeMotion(key) {
 export function rangeTarget(key, operator, context) {
   const end = operator === "c" && key === "w" ? currentWordEnd(context) : null;
   return end === null ? rangeMotions[key](context) : nextEnds(context.lines, end, context.count - 1);
+}
+
+// Column of the nth match on the row, or null. Repeating t or T skips the
+// match already next to the cursor so that the cursor still advances.
+function findColumn(text, column, { kind, char }, count, repeated) {
+  const forward = kind === "f" || kind === "t";
+  const skip = repeated && kind.toLowerCase() === "t" ? 1 : 0;
+  let found = column + (forward ? skip : -skip);
+  for (let i = 0; i < count; i++) {
+    if (!forward && found <= 0) return null;
+    found = forward ? text.indexOf(char, found + 1) : text.lastIndexOf(char, found - 1);
+    if (found < 0) return null;
+  }
+  return found;
+}
+
+/** The cursor position and operator range for f, F, t and T, or null without a match. */
+export function findTarget({ lines, cursor, count }, find, repeated) {
+  const row = lines[rowIndex(lines, cursor)];
+  const column = findColumn(row.text, cursor - row.start, find, count, repeated);
+  if (column === null) return null;
+  const start = row.start + column;
+  const end = start + find.char.length;
+  switch (find.kind) {
+    case "f":
+      return { position: start, from: cursor, to: end };
+    case "t":
+      return { position: characterLeft(row, start), from: cursor, to: start };
+    case "F":
+      return { position: start, from: start, to: cursor };
+    default:
+      return { position: end, from: end, to: cursor };
+  }
 }
