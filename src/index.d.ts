@@ -61,7 +61,11 @@ export interface VisualState {
   pending?: string | null;
 }
 
-export type NormalResult = "normal" | "insert" | "g" | "d" | "y" | "c" | "dg" | "yg" | "cg";
+/**
+ * "normal" and "insert" name the next mode. Any other string is a command that
+ * is still being typed, such as "d" or "3d": pass it back with the next key.
+ */
+export type NormalResult = "normal" | "insert" | (string & {});
 
 /** Default shared register. Supply your own object to isolate editor sessions. */
 export const vimRegister: VimRegister;

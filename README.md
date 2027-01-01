@@ -63,7 +63,7 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
 | `u`, `Ctrl-r`                             | Undo and redo in the underlying editor when supported        |
 
-Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Counts, registers by name, text objects, search, and macros are currently outside the API. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
+Counts work before motions, operators, `x`, `C`, `D`, `p`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. Counts do not repeat inserted text. Operators also support `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Registers by name, text objects, search, and macros are currently outside the API. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
 
 ## Structured editing
 
