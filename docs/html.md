@@ -17,4 +17,4 @@ The example starts in Normal mode. Press `i` to type and `Escape` to return to N
 
 Keep a separate register and mode state per textarea. Recreate the buffer on each keypress so it reflects the current text and cursor. For a controlled editor, pass a callback to `rawBuffer` that saves the updated value and listen for native `input` events.
 
-For offline use, copy the package's `src/index.js`, `src/textarea.js` and `src/lines.js` into the same directory on your site. Replace the two CDN URLs with relative paths and serve the page over HTTP. The textarea adapter imports `lines.js` relative to itself.
+For offline use, copy every `.js` file in the package's `src/` directory except `tiptap.js` into the same directory on your site. Replace the two CDN URLs with relative paths and serve the page over HTTP. The files import each other by relative path.
