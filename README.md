@@ -19,27 +19,27 @@
 
 > **Lightweight Vim-style editing for textareas and Tiptap editors.**
 >
-> The command engine and both adapters total **7.61 kB gzipped**, excluding editor dependencies.
+> The command engine and both adapters total **10.54 kB gzipped**, excluding editor dependencies.
 >
-> **237 tests** cover motions, editing commands, paste, and rich-text structure. [See what’s tested](#test-coverage).
+> **461 tests** cover motions, editing commands, text objects, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
 Vimthread is a lightweight command engine with separate textarea and Tiptap adapters. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
 > [!NOTE]
-> This README describes the `main` branch. The npm release, 0.3.1, does not yet have change commands, redo, repeat, counts, `^`, `r`, `J` or character search. See [Unreleased](CHANGELOG.md#unreleased).
+> This README describes the `main` branch. The npm release, 0.3.1, does not yet have change commands, redo, repeat, counts, `^`, `r`, `J`, character search, `s S X Y ~`, text objects, or Visual mode commands other than `d`, `x` and `y`. See [Unreleased](CHANGELOG.md#unreleased).
 
 ## Bundle size
 
-The full Vimthread bundle is **21.04 kB minified** and **7.61 kB gzipped**. Import only the adapter you use.
+The full Vimthread bundle is **29.90 kB minified** and **10.54 kB gzipped**. Import only the adapter you use.
 
-| Entry points           | Minified | Gzipped |
-| ---------------------- | -------: | ------: |
-| Command engine         | 11.07 kB | 4.18 kB |
-| Engine + textarea      | 12.21 kB | 4.63 kB |
-| Engine + Tiptap        | 20.00 kB | 7.25 kB |
-| Engine + both adapters | 21.04 kB | 7.61 kB |
+| Entry points           | Minified |  Gzipped |
+| ---------------------- | -------: | -------: |
+| Command engine         | 19.03 kB |  6.80 kB |
+| Engine + textarea      | 20.19 kB |  7.28 kB |
+| Engine + Tiptap        | 28.83 kB | 10.18 kB |
+| Engine + both adapters | 29.90 kB | 10.54 kB |
 
 Measured on the unreleased source with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
 
@@ -66,24 +66,31 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 
 ## Commands
 
-| Keys                                      | Behavior                                                     |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `h j k l`, `0`, `^`, `$`                  | Move by character or line, or to the start or end of a line  |
-| `w b e`, `gg G`                           | Move by word, or to the first or last line                   |
-| `f F t T`, `;` `,`                        | Find a character on the line, then repeat the search         |
-| `i a I A o O`                             | Enter Insert mode, optionally opening a line                 |
-| `x`, `dd`, `dw`, `de`, `d$`, `D`          | Delete characters, lines, or motion ranges                   |
-| `cc`, `cw`, `ce`, `c$`, `C`               | Change lines or motion ranges and enter Insert mode          |
-| `yy`, `yw`, `ye`, `y$`                    | Yank lines or motion ranges                                  |
-| `p P`                                     | Paste after or before the cursor, or below or above the line |
-| `r`, `J`                                  | Replace characters or join lines                             |
-| `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
-| `.`                                       | Repeat the last change                                       |
-| `u`, `Ctrl-r`                             | Undo and redo in the underlying editor when supported        |
+| Keys                               | Behavior                                                          |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `h j k l`, `0`, `^`, `$`           | Move by character or line, or to the start or end of a line       |
+| `w b e`, `gg G`                    | Move by word, or to the first or last line                        |
+| `f F t T`, `;` `,`                 | Find a character on the line, then repeat the search              |
+| `i a I A o O`                      | Enter Insert mode, optionally opening a line                      |
+| `x X`, `dd`, `dw`, `de`, `d$`, `D` | Delete characters, lines, or motion ranges                        |
+| `cc S`, `cw`, `ce`, `c$`, `C`, `s` | Change characters, lines, or motion ranges and enter Insert mode  |
+| `yy Y`, `yw`, `ye`, `y$`           | Yank lines or motion ranges                                       |
+| `p P`                              | Paste after or before the cursor, or below or above the line      |
+| `r`, `J`, `~`                      | Replace characters, join lines, or switch case                    |
+| `iw aw`, `ip ap`                   | Word and paragraph objects, after `d`, `c`, `y` or in Visual mode |
+| `i" a"`, `i' a'`, `i( a(`, `i{ a{` | Quote and bracket objects, used the same way                      |
+| `v V` followed by a motion         | Select characters or lines                                        |
+| `y d x c p` in Visual mode         | Yank, delete, change, or paste over the selection                 |
+| `o J r ~ > <` in Visual mode       | Swap ends, join, replace, switch case, indent, or outdent         |
+| `.`                                | Repeat the last change                                            |
+| `u`, `Ctrl-r`                      | Undo and redo in the underlying editor when supported             |
 
-- **Operators:** `d`, `c` and `y` take the motions `h l 0 ^ $ w b e f F t T ; ,`, and work linewise with `j k gg G`.
-- **Counts:** they work before motions, operators, `x`, `C`, `D`, `J`, `r`, `p`, `P`, `.`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. They do not repeat inserted text.
+- **Operators:** `d`, `c` and `y` take the motions `h l 0 ^ $ w b e f F t T ; ,`, work linewise with `j k gg G`, and take text objects.
+- **Counts:** they work before motions, operators, text objects, `x`, `X`, `s`, `S`, `Y`, `~`, `C`, `D`, `J`, `r`, `p`, `P`, `.`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w`, `c2aw` or `5G`. In Visual mode they also work before `p`, `>` and `<`. They do not repeat inserted text.
 - **Words:** motions distinguish letters, numbers and underscores from punctuation.
+- **Objects:** `)` and `b` name the same object as `(`, and `}` and `B` the same as `{`. Word and quote objects stay on one line. Bracket objects can span lines. A paragraph is a run of lines between blank lines, so adjacent rich-text paragraphs belong to one.
+- **Visual changes:** `.` repeats them over an area of the same size.
+- **Indenting:** `>` and `<` move lines by two spaces. In a Tiptap list they nest and lift items.
 
 ### What your key handler needs to do
 
@@ -91,12 +98,13 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 - Pass that pending result to `isSelectionCommand`, so that the `v` in `fv` is read as the character to find.
 - Pass redo to `normalKey` as the key `"Ctrl-r"` and call `preventDefault()`.
 - Call `endInsert(buffer, register)` when Insert mode ends, or `.` repeats a change without the text typed after it.
+- Enter Insert mode when `visualKey` returns `"insert"`, as it does for `c`.
 
-The [textarea example](#use-a-textarea-with-npm) does all four.
+The [textarea example](#use-a-textarea-with-npm) does all five.
 
 ### Limits
 
-Vimthread is a Vim-inspired subset. Named registers, text objects, search, macros, marks and `:` commands are outside the API, and so are `s`, `S`, `X`, `Y` and `~`. `.` does not repeat changes made in Visual mode. Raw textarea undo and redo depend on browser support for native editing commands.
+Vimthread is a Vim-inspired subset. Named registers, search, macros, marks and `:` commands are outside the API, and so are `>` and `<` in Normal mode and tag, sentence and square bracket objects. Bracket objects need the cursor on or inside the brackets. Raw textarea undo and redo depend on browser support for native editing commands. A command that makes several edits there, such as `p` over a selection or `J`, can take more than one `u` to undo.
 
 ## Structured editing
 
@@ -153,7 +161,9 @@ input.addEventListener("keydown", (event) => {
   event.preventDefault();
   const current = buffer();
   if (visual || isSelectionCommand(current, key, pending)) {
-    visual = visualKey(current, key, visual, register);
+    const next = visualKey(current, key, visual, register);
+    inserting = next === "insert";
+    visual = inserting ? null : next;
     pending = null;
     return;
   }
@@ -184,20 +194,23 @@ Use the same mode and key handling as the textarea example, replacing the buffer
 
 ## Test coverage
 
-The [237 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
+The [461 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
 
-| Area                                     | What the tests verify                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [Word motions](tests/end-motion.test.js) | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
-| [Registers](tests/register.test.js)      | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
-| [Change commands](tests/change.test.js)  | `cw`, `ce`, `cc`, `C`, `D` and entering Insert mode                                                     |
-| [Counts](tests/count.test.js)            | Counted motions, operators, edits, paste and undo                                                       |
-| [Find and join](tests/find.test.js)      | `^`, `f F t T`, `;`, `,`, `r` and `J`                                                                   |
-| [Redo](tests/redo.test.js)               | `Ctrl-r` in both adapters                                                                               |
-| [Repeat](tests/repeat.test.js)           | `.` after deletes, changes, inserts and pastes                                                          |
-| [Rich text](tests/structure.test.js)     | Lists, task checkboxes, hard breaks, and code blocks                                                    |
-| [Task editing](tests/taskPaste.test.js)  | Nested tasks, checked states, and deleting the last task in a list                                      |
-| [Custom schemas](tests/schema.test.js)   | List numbering, custom attributes, inline marks, and embedded nodes                                     |
+| Area                                            | What the tests verify                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Word motions](tests/end-motion.test.js)        | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
+| [Registers](tests/register.test.js)             | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
+| [Change commands](tests/change.test.js)         | `cw`, `ce`, `cc`, `C`, `D` and entering Insert mode                                                     |
+| [Counts](tests/count.test.js)                   | Counted motions, operators, edits, paste and undo                                                       |
+| [Find and join](tests/find.test.js)             | `^`, `f F t T`, `;`, `,`, `r` and `J`                                                                   |
+| [Redo](tests/redo.test.js)                      | `Ctrl-r` in both adapters                                                                               |
+| [Repeat](tests/repeat.test.js)                  | `.` after deletes, changes, inserts and pastes                                                          |
+| [Rich text](tests/structure.test.js)            | Lists, task checkboxes, hard breaks, and code blocks                                                    |
+| [Task editing](tests/taskPaste.test.js)         | Nested tasks, checked states, and deleting the last task in a list                                      |
+| [Custom schemas](tests/schema.test.js)          | List numbering, custom attributes, inline marks, and embedded nodes                                     |
+| [Substitute and case](tests/substitute.test.js) | `s`, `S`, `X`, `Y` and `~`                                                                              |
+| [Visual mode](tests/visual.test.js)             | `c p o J r ~ > <`, and `.` after a Visual change                                                        |
+| [Text objects](tests/objects.test.js)           | Word, quote, bracket and paragraph objects                                                              |
 
 The 0.3.1 [React example](docs/react.md) was checked separately with React 19 for mode changes, draft updates, isolated registers, `yyp`, and `ddp`.
 

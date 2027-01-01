@@ -15,6 +15,7 @@ export function rawBuffer(input, update) {
     lines,
     cursor: input.selectionStart,
     move,
+    snapshot: () => rawBuffer(input, update),
     from: input.selectionStart,
     to: input.selectionEnd,
     select: (from, to) => input.setSelectionRange(from, to),

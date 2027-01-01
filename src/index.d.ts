@@ -34,7 +34,15 @@ export interface VimRegister extends Partial<RegisterText> {
   linewise?: boolean;
   lines?: RegisterText[];
   /** The last change, repeated by . */
-  change?: { pending: string; key: string; text: string };
+  change?: {
+    pending: string;
+    key: string;
+    text: string;
+    /** The replacement typed after r in Visual mode. */
+    char?: string;
+    /** The size of the Visual mode area the change covered. */
+    selection?: { linewise: boolean; rows: number; width?: number };
+  };
   insertedAt?: number;
   /** The last f, F, t or T search, repeated by ; and ,. */
   find?: { kind: "f" | "F" | "t" | "T"; char: string };
@@ -52,7 +60,13 @@ export interface VimBuffer {
   remove(from: number, to: number): void;
   /** Replaces text in place. Without it, r and J remove and then paste. */
   replace?(from: number, to: number, text: string): void;
+  /** Rewrites text within one row, keeping its formatting. ~ uses replace without it. */
+  transform?(from: number, to: number, map: (text: string) => string): void;
+  /** Indents or outdents rows. Return false to let > and < use spaces. */
+  shift?(rows: VimLine[], levels: number): boolean;
   open(): void;
+  /** A fresh buffer after an edit. Visual p needs it to paste lines. */
+  snapshot?(): VimBuffer;
   /** The live cursor after an edit. . needs it to type inserted text again. */
   position?(): number;
   undo(): void;
@@ -68,6 +82,8 @@ export interface VisualState {
   head: number;
   linewise: boolean;
   pending?: string | null;
+  /** The text object that made the selection, so that asking again widens it. */
+  object?: string;
 }
 
 /**
@@ -90,13 +106,16 @@ export function normalKey(
 /** Call when Insert mode ends so that . can type the same text again. */
 export function endInsert(buffer: VimBuffer, register: VimRegister): void;
 
-/** Handle one key in Visual mode. A null result exits Visual mode. */
+/**
+ * Handle one key in Visual mode. A state stays in Visual mode and null returns to
+ * Normal mode. "insert" leaves Visual mode for Insert mode, as c does.
+ */
 export function visualKey(
   buffer: VimBuffer,
   key: string,
   previous?: VisualState | null,
   register?: VimRegister,
-): VisualState | null;
+): VisualState | "insert" | null;
 
 /** Pass the pending result so that a character for f, t or r is not read as a command. */
 export function isSelectionCommand(buffer: VimBuffer, key: string, pending?: string | null): boolean;

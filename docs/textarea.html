@@ -49,7 +49,9 @@ Third line</textarea
         event.preventDefault();
         const current = buffer();
         if (visual || isSelectionCommand(current, key, pending)) {
-          visual = visualKey(current, key, visual, register);
+          const next = visualKey(current, key, visual, register);
+          inserting = next === "insert";
+          visual = inserting ? null : next;
           pending = null;
           return;
         }

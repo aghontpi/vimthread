@@ -12,7 +12,7 @@ export function characterLeft(row, pos) {
 }
 
 // Convert between the editor's positions and a text view with one newline per row.
-function textPositions(lines, cursor) {
+export function textPositions(lines, cursor) {
   const offsets = [];
   let text = "";
   for (const row of lines) {
