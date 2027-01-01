@@ -29,7 +29,9 @@ export function makeEditor(kind, rows, extensions = [StarterKit]) {
   const press = (key) => {
     const current = buffer();
     if (visual || isSelectionCommand(current, key, pending)) {
-      visual = visualKey(current, key, visual, register);
+      const next = visualKey(current, key, visual, register);
+      if (next === "insert") mode = "insert";
+      visual = next === "insert" ? null : next;
       pending = null;
       return;
     }
@@ -56,6 +58,7 @@ export function makeEditor(kind, rows, extensions = [StarterKit]) {
       else editor.view.dispatch(editor.state.tr.insertText(text));
     },
     mode: () => mode,
+    visual: () => visual,
     escape: () => {
       if (mode === "insert") endInsert(buffer(), register);
       mode = "normal";

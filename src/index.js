@@ -10,7 +10,7 @@ import {
 } from "./motions.js";
 import { applyLineOperator, pasteRegister, saveRange } from "./operators.js";
 import { endInsert, insertAgain, recordChange, trackChanges, withCount } from "./repeat.js";
-import { awaitsCharacter, handleVisualKey, selectionEdits } from "./visual.js";
+import { awaitsCharacter, handleVisualKey, repeatSelection, selectionEdits } from "./visual.js";
 
 export { endInsert };
 
@@ -190,7 +190,8 @@ export function normalKey(buffer, key, pending, register = vimRegister) {
   const command = parseCommand(key, pending);
   // While an operator, f or r is waiting, "." is an ordinary character.
   if (key === "." && command && !command.operator && !command.prefix) {
-    return repeatChange(buffer, register, command);
+    if (!register.change?.selection) return repeatChange(buffer, register, command);
+    return repeatSelection(buffer, register, command.explicit ? command.count : null);
   }
   const tracked = trackChanges(buffer);
   const result = runKey(tracked, key, pending, register);

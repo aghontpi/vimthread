@@ -34,7 +34,13 @@ export interface VimRegister extends Partial<RegisterText> {
   linewise?: boolean;
   lines?: RegisterText[];
   /** The last change, repeated by . */
-  change?: { pending: string; key: string; text: string };
+  change?: {
+    pending: string;
+    key: string;
+    text: string;
+    /** The size of the Visual mode area the change covered. */
+    selection?: { linewise: boolean; rows: number; width?: number };
+  };
   insertedAt?: number;
   /** The last f, F, t or T search, repeated by ; and ,. */
   find?: { kind: "f" | "F" | "t" | "T"; char: string };
@@ -92,13 +98,16 @@ export function normalKey(
 /** Call when Insert mode ends so that . can type the same text again. */
 export function endInsert(buffer: VimBuffer, register: VimRegister): void;
 
-/** Handle one key in Visual mode. A null result exits Visual mode. */
+/**
+ * Handle one key in Visual mode. A state stays in Visual mode and null returns to
+ * Normal mode. "insert" leaves Visual mode for Insert mode, as c does.
+ */
 export function visualKey(
   buffer: VimBuffer,
   key: string,
   previous?: VisualState | null,
   register?: VimRegister,
-): VisualState | null;
+): VisualState | "insert" | null;
 
 /** Pass the pending result so that a character for f, t or r is not read as a command. */
 export function isSelectionCommand(buffer: VimBuffer, key: string, pending?: string | null): boolean;
