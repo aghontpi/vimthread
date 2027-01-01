@@ -19,9 +19,9 @@
 
 > **Lightweight Vim-style editing for textareas and Tiptap editors.**
 >
-> The command engine and both adapters total **7.61 kB gzipped**, excluding editor dependencies.
+> The command engine and both adapters total **10.54 kB gzipped**, excluding editor dependencies.
 >
-> **237 tests** cover motions, editing commands, paste, and rich-text structure. [See what’s tested](#test-coverage).
+> **461 tests** cover motions, editing commands, text objects, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
@@ -32,14 +32,14 @@ Vimthread is a lightweight command engine with separate textarea and Tiptap adap
 
 ## Bundle size
 
-The full Vimthread bundle is **21.04 kB minified** and **7.61 kB gzipped**. Import only the adapter you use.
+The full Vimthread bundle is **29.90 kB minified** and **10.54 kB gzipped**. Import only the adapter you use.
 
-| Entry points           | Minified | Gzipped |
-| ---------------------- | -------: | ------: |
-| Command engine         | 11.07 kB | 4.18 kB |
-| Engine + textarea      | 12.21 kB | 4.63 kB |
-| Engine + Tiptap        | 20.00 kB | 7.25 kB |
-| Engine + both adapters | 21.04 kB | 7.61 kB |
+| Entry points           | Minified |  Gzipped |
+| ---------------------- | -------: | -------: |
+| Command engine         | 19.03 kB |  6.80 kB |
+| Engine + textarea      | 20.19 kB |  7.28 kB |
+| Engine + Tiptap        | 28.83 kB | 10.18 kB |
+| Engine + both adapters | 29.90 kB | 10.54 kB |
 
 Measured on the unreleased source with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
 
@@ -104,7 +104,7 @@ The [textarea example](#use-a-textarea-with-npm) does all five.
 
 ### Limits
 
-Vimthread is a Vim-inspired subset. Named registers, search, macros, marks and `:` commands are outside the API, and so are `>` and `<` in Normal mode and tag, sentence and square bracket objects. Bracket objects need the cursor on or inside the brackets. Raw textarea undo and redo depend on browser support for native editing commands.
+Vimthread is a Vim-inspired subset. Named registers, search, macros, marks and `:` commands are outside the API, and so are `>` and `<` in Normal mode and tag, sentence and square bracket objects. Bracket objects need the cursor on or inside the brackets. Raw textarea undo and redo depend on browser support for native editing commands. A command that makes several edits there, such as `p` over a selection or `J`, can take more than one `u` to undo.
 
 ## Structured editing
 
@@ -194,20 +194,23 @@ Use the same mode and key handling as the textarea example, replacing the buffer
 
 ## Test coverage
 
-The [237 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
+The [461 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
 
-| Area                                     | What the tests verify                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [Word motions](tests/end-motion.test.js) | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
-| [Registers](tests/register.test.js)      | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
-| [Change commands](tests/change.test.js)  | `cw`, `ce`, `cc`, `C`, `D` and entering Insert mode                                                     |
-| [Counts](tests/count.test.js)            | Counted motions, operators, edits, paste and undo                                                       |
-| [Find and join](tests/find.test.js)      | `^`, `f F t T`, `;`, `,`, `r` and `J`                                                                   |
-| [Redo](tests/redo.test.js)               | `Ctrl-r` in both adapters                                                                               |
-| [Repeat](tests/repeat.test.js)           | `.` after deletes, changes, inserts and pastes                                                          |
-| [Rich text](tests/structure.test.js)     | Lists, task checkboxes, hard breaks, and code blocks                                                    |
-| [Task editing](tests/taskPaste.test.js)  | Nested tasks, checked states, and deleting the last task in a list                                      |
-| [Custom schemas](tests/schema.test.js)   | List numbering, custom attributes, inline marks, and embedded nodes                                     |
+| Area                                            | What the tests verify                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Word motions](tests/end-motion.test.js)        | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
+| [Registers](tests/register.test.js)             | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
+| [Change commands](tests/change.test.js)         | `cw`, `ce`, `cc`, `C`, `D` and entering Insert mode                                                     |
+| [Counts](tests/count.test.js)                   | Counted motions, operators, edits, paste and undo                                                       |
+| [Find and join](tests/find.test.js)             | `^`, `f F t T`, `;`, `,`, `r` and `J`                                                                   |
+| [Redo](tests/redo.test.js)                      | `Ctrl-r` in both adapters                                                                               |
+| [Repeat](tests/repeat.test.js)                  | `.` after deletes, changes, inserts and pastes                                                          |
+| [Rich text](tests/structure.test.js)            | Lists, task checkboxes, hard breaks, and code blocks                                                    |
+| [Task editing](tests/taskPaste.test.js)         | Nested tasks, checked states, and deleting the last task in a list                                      |
+| [Custom schemas](tests/schema.test.js)          | List numbering, custom attributes, inline marks, and embedded nodes                                     |
+| [Substitute and case](tests/substitute.test.js) | `s`, `S`, `X`, `Y` and `~`                                                                              |
+| [Visual mode](tests/visual.test.js)             | `c p o J r ~ > <`, and `.` after a Visual change                                                        |
+| [Text objects](tests/objects.test.js)           | Word, quote, bracket and paragraph objects                                                              |
 
 The 0.3.1 [React example](docs/react.md) was checked separately with React 19 for mode changes, draft updates, isolated registers, `yyp`, and `ddp`.
 
