@@ -1,6 +1,6 @@
 {
   "name": "vimthread",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Vim-style modal editing commands for textareas and Tiptap editors.",
   "type": "module",
   "license": "GPL-3.0-only",

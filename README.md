@@ -4,7 +4,7 @@
 
 <p>
   <a href="https://www.npmjs.com/package/vimthread"><img src="https://img.shields.io/npm/v/vimthread?style=flat-square" alt="npm version"></a>
-  <a href="https://github.com/aghontpi/vimthread/releases/tag/v0.3.1"><img src="https://img.shields.io/badge/release-v0.3.1-blue?style=flat-square" alt="release v0.3.1"></a>
+  <a href="https://github.com/aghontpi/vimthread/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/release-v0.4.0-blue?style=flat-square" alt="release v0.4.0"></a>
   <a href="https://github.com/aghontpi/vimthread/actions/workflows/ci.yml"><img src="https://github.com/aghontpi/vimthread/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license GPL-3.0"></a>
   <br>
@@ -27,9 +27,6 @@ Vimthread is an independent project inspired by Vim.
 
 Vimthread is a lightweight command engine with separate textarea and Tiptap adapters. Your application owns keyboard events, mode indicators, focus, and preferences. The engine stores deleted and yanked text in an unnamed register and preserves ProseMirror formatting when possible.
 
-> [!NOTE]
-> This README describes the `main` branch. The npm release, 0.3.1, does not yet have change commands, redo, repeat, counts, `^`, `r`, `J`, character search, `s S X Y ~`, text objects, or Visual mode commands other than `d`, `x` and `y`. See [Unreleased](CHANGELOG.md#unreleased).
-
 ## Bundle size
 
 The full Vimthread bundle is **29.90 kB minified** and **10.54 kB gzipped**. Import only the adapter you use.
@@ -41,7 +38,7 @@ The full Vimthread bundle is **29.90 kB minified** and **10.54 kB gzipped**. Imp
 | Engine + Tiptap        | 28.83 kB | 10.18 kB |
 | Engine + both adapters | 29.90 kB | 10.54 kB |
 
-Measured on the unreleased source with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
+Measured on the 0.4.0 source with esbuild 0.28.2, targeting ES2023 browser ESM. Each bundle includes all exports from the listed entry points. Tiptap and ProseMirror are external dependencies. Gzip uses level 9. To reproduce the full bundle from the repository root, run
 
 ```sh
 printf '%s\n' 'export * from "./src/index.js";' 'export * from "./src/textarea.js";' 'export * from "./src/tiptap.js";' |
@@ -112,13 +109,13 @@ Linewise commands preserve task checkboxes, nested items, marks, and compatible 
 
 ## Use Vimthread in plain HTML
 
-[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.3.1 from jsDelivr. No npm install or build step is required. Until the next release, the downloaded page has only the 0.3.1 commands.
+[Download the standalone textarea example](https://raw.githubusercontent.com/aghontpi/vimthread/main/docs/textarea.html), save it as `textarea.html`, and open it in a browser with an internet connection. It uses a module script and loads Vimthread 0.4.0 from jsDelivr. No npm install or build step is required.
 
 Click inside the textarea. It starts in Normal mode. Press `i` to type, `Escape` to return to Normal mode, `yy` then `p` to duplicate a line, or `dd` then `p` to move it. See the [HTML guide](docs/html.md) for embedding instructions.
 
 ## Use Vimthread in React
 
-The current component imports `endInsert`, so it needs a release newer than 0.3.1. With 0.3.1, use [the component from that release](https://github.com/aghontpi/vimthread/blob/v0.3.1/docs/VimTextarea.jsx).
+The current component imports `endInsert`, so it needs 0.4.0 or later. With 0.3.1, use [the component from that release](https://github.com/aghontpi/vimthread/blob/v0.3.1/docs/VimTextarea.jsx).
 
 After `npm install vimthread`, copy [VimTextarea.jsx](docs/VimTextarea.jsx) into your React app and render it like this
 

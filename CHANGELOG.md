@@ -2,7 +2,7 @@
 
 All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 
-## [Unreleased]
+## [0.4.0] - 2027-01-01
 
 ### Added
 
