@@ -59,7 +59,7 @@ export interface VisualState {
   pending?: string | null;
 }
 
-export type NormalResult = "normal" | "insert" | "g" | "d" | "y" | "dg" | "yg";
+export type NormalResult = "normal" | "insert" | "g" | "d" | "y" | "c" | "dg" | "yg" | "cg";
 
 /** Default shared register. Supply your own object to isolate editor sessions. */
 export const vimRegister: VimRegister;

@@ -130,7 +130,13 @@ function applyLineOperator(buffer, register, operator, index, target) {
   const first = Math.min(index, target);
   const last = Math.max(index, target);
   saveLines(buffer, register, first, last);
-  if (operator === "d") {
+  if (operator === "c") {
+    // Keep one row to type into.
+    const { start } = buffer.lines[first];
+    const { end } = buffer.lines[last];
+    if (end > start) buffer.remove(start, end);
+    buffer.move(start);
+  } else if (operator === "d") {
     removeLines(buffer, first, last);
   } else if (first < index) {
     const column = buffer.cursor - buffer.lines[index].start;
@@ -142,21 +148,33 @@ function applyLineOperator(buffer, register, operator, index, target) {
 function applyOperator(buffer, key, pending, register, index) {
   const operator = pending[0];
   if (key === "g" && pending.length === 1) return pending + "g";
-  const { lines, cursor } = buffer;
+  const { lines } = buffer;
   const target = lineTarget(key, pending, index, lines.length);
   if (target !== undefined) {
     applyLineOperator(buffer, register, operator, index, target);
   } else if (pending.length === 1 && ["h", "l", "0", "$", "w", "b", "e"].includes(key)) {
-    let end = motionTarget(lines, index, cursor, key);
-    // Like Vim, dw at the end of a line leaves the line break intact.
-    if (key === "w") end = Math.min(end, lines[index].end);
-    const from = Math.min(cursor, end);
-    const to = Math.max(cursor, end);
-    if (!saveRange(buffer, register, from, to)) return "normal";
-    if (operator === "d") buffer.remove(from, to);
-    else buffer.move(from);
-  }
-  return "normal";
+    applyRangeOperator(buffer, register, operator, index, key);
+  } else return "normal";
+  return operator === "c" ? "insert" : "normal";
+}
+
+// Vim treats cw on a word like ce, leaving the following space in place.
+function currentWordEnd(row, cursor) {
+  const word = row.text.slice(cursor - row.start).match(/^(?:[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]+)/u);
+  return word && cursor + word[0].length;
+}
+
+function applyRangeOperator(buffer, register, operator, index, key) {
+  const { lines, cursor } = buffer;
+  let end = operator === "c" && key === "w" ? currentWordEnd(lines[index], cursor) : null;
+  end ??= motionTarget(lines, index, cursor, key);
+  // Like Vim, dw at the end of a line leaves the line break intact.
+  if (key === "w") end = Math.min(end, lines[index].end);
+  const from = Math.min(cursor, end);
+  const to = Math.max(cursor, end);
+  if (!saveRange(buffer, register, from, to)) return;
+  if (operator === "y") buffer.move(from);
+  else buffer.remove(from, to);
 }
 
 function enterInsertMode(buffer, row, key) {
@@ -241,9 +259,11 @@ export function normalKey(buffer, key, pending, register = vimRegister) {
   }
   if (key === "g" || operators.includes(key)) return key;
   if (insertKeys.includes(key)) return enterInsertMode(buffer, lines[index], key);
-  if (motions.includes(key)) moveCursor(buffer, key, index);
-  else editAtCursor(buffer, key, register, index);
-  return "normal";
+  if (motions.includes(key)) {
+    moveCursor(buffer, key, index);
+    return "normal";
+  }
+  return editAtCursor(buffer, key, register, index);
 }
 
 function editAtCursor(buffer, key, register, index) {
@@ -253,9 +273,11 @@ function editAtCursor(buffer, key, register, index) {
     if (saveRange(buffer, register, cursor, right)) buffer.remove(cursor, right);
   } else if (key === "p" || key === "P") pasteRegister(buffer, register, index, key === "P");
   else if (key === "u") buffer.undo();
+  else if (key === "C" || key === "D") return applyOperator(buffer, "$", key.toLowerCase(), register, index);
+  return "normal";
 }
 
-const operators = ["d", "y"];
+const operators = ["d", "y", "c"];
 const insertKeys = ["i", "a", "I", "A", "o", "O"];
 const selectionEdits = ["d", "x", "Delete", "Backspace", "y"];
 const motions = ["h", "j", "k", "l", "0", "$", "w", "b", "e", "g", "G"];

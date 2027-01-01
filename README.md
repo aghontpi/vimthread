@@ -57,6 +57,8 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 | `i a I A o O`                             | Enter Insert mode, optionally opening a line                 |
 | `x`, `dd`, `dw`, `de`, `d$`               | Delete characters, lines, or motion ranges                   |
 | `yy`, `yw`, `ye`, `y$`                    | Yank lines or motion ranges                                  |
+| `cc`, `cw`, `ce`, `c$`, `C`               | Change lines or motion ranges and enter Insert mode          |
+| `D`                                       | Delete to the end of the line                                |
 | `p P`                                     | Paste after or before the cursor, or below or above the line |
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
 | `u`                                       | Undo in the underlying editor when supported                 |
