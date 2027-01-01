@@ -200,3 +200,108 @@ describe("Visual p in a task list", () => {
     }
   });
 });
+
+describe.each(["raw", "rich"])("Visual o, J, r and ~ in %s mode", (kind) => {
+  let app;
+  const open = (rows) => (app = makeEditor(kind, rows));
+  afterEach(() => app.destroy());
+
+  it("moves the other end of the selection after o", () => {
+    open(["abcdef"]);
+    app.move(0, 2);
+    app.key("vlohd");
+    expect(app.lines()).toEqual(["aef"]);
+  });
+
+  it("extends linewise from the other end after o", () => {
+    open(["a", "b", "c", "d"]);
+    app.move(1);
+    app.key("Vjokd");
+    expect(app.lines()).toEqual(["d"]);
+  });
+
+  it.each([
+    ["VJ", ["a b", "c", "d"]],
+    ["vJ", ["a b", "c", "d"]],
+    ["VjjJ", ["a b c", "d"]],
+    ["vjjJ", ["a b c", "d"]],
+  ])("joins lines with %s", (keys, lines) => {
+    open(["a", "b", "c", "d"]);
+    app.key(keys);
+    expect(app.lines()).toEqual(lines);
+    expect(app.visual()).toBeNull();
+  });
+
+  it("replaces every selected character and keeps line breaks", () => {
+    open(["ab🙂", "cde"]);
+    app.move(0, 1);
+    app.key("vjr-");
+    expect(app.lines()).toEqual(["a--", "--e"]);
+    expect(app.position()).toEqual([0, 1]);
+    expect(app.register.text).toBeUndefined();
+  });
+
+  it("replaces whole lines with r", () => {
+    open(["ab", "cd", "ef"]);
+    app.key("Vjrx");
+    expect(app.lines()).toEqual(["xx", "xx", "ef"]);
+  });
+
+  it("takes a command key as the replacement character", () => {
+    open(["abc"]);
+    app.key("vlrd");
+    expect(app.lines()).toEqual(["ddc"]);
+  });
+
+  it("cancels r with Escape and stays in Visual mode", () => {
+    open(["abc"]);
+    app.key(["v", "l", "r", "Escape"]);
+    expect(app.lines()).toEqual(["abc"]);
+    expect(app.visual()).toMatchObject({ pending: null });
+    app.key("d");
+    expect(app.lines()).toEqual(["c"]);
+  });
+
+  it("replaces a native selection", () => {
+    open(["abcd"]);
+    const current = app.buffer();
+    current.select(current.lines[0].start + 1, current.lines[0].start + 3);
+    app.key("rz");
+    expect(app.lines()).toEqual(["azzd"]);
+  });
+
+  it("switches the case of the selection", () => {
+    open(["aBc", "dEf"]);
+    app.move(0, 1);
+    app.key("vj~");
+    expect(app.lines()).toEqual(["abC", "Def"]);
+    expect(app.position()).toEqual([0, 1]);
+  });
+
+  it.each([
+    ["vl~j0.", ["ABcd", "EFgh"]],
+    ["vlrzj0.", ["zzcd", "zzgh"]],
+  ])("repeats %s over the same size", (keys, lines) => {
+    open(["abcd", "efgh"]);
+    app.key(keys);
+    expect(app.lines()).toEqual(lines);
+  });
+
+  it("repeats a join", () => {
+    open(["a", "b", "c", "d"]);
+    app.key("VjJj.");
+    expect(app.lines()).toEqual(["a b", "c d"]);
+  });
+});
+
+it("keeps marks when switching case or replacing a Visual selection", () => {
+  const app = makeEditor("rich", { html: "<p><strong>ab</strong><em>cd</em></p>" });
+  try {
+    app.key("v3l~");
+    expect(app.editor.getHTML()).toBe("<p><strong>AB</strong><em>CD</em></p>");
+    app.key("v3lrx");
+    expect(app.editor.getHTML()).toBe("<p><strong>xx</strong><em>xx</em></p>");
+  } finally {
+    app.destroy();
+  }
+});

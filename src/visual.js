@@ -1,5 +1,6 @@
 // Visual mode: a selection that motions extend and operators act on.
-import { characterRight, isCursorMotion, rowIndex } from "./motions.js";
+import { joinLines, mapText, toggleCase } from "./edits.js";
+import { characterLeft, characterRight, isCursorMotion, rowIndex } from "./motions.js";
 import { applyLineOperator, pasteCharacters, pasteLinewise, removeLines, saveLines, saveRange } from "./operators.js";
 import { insertAgain, recordChange, trackChanges } from "./repeat.js";
 
@@ -97,10 +98,47 @@ function paste(buffer, register, area, count) {
   pasteCharacters(buffer, incoming, at, count);
 }
 
-// Each operator returns "insert" when it leaves the editor in Insert mode.
-const operators = { d: remove, x: remove, Delete: remove, Backspace: remove, y: yank, c: change, p: paste };
+function join(buffer, register, area) {
+  const onFirstRow = { ...buffer, cursor: buffer.lines[area.startRow].start };
+  joinLines(onFirstRow, area.endRow - area.startRow + 1);
+}
 
-export const selectionEdits = Object.keys(operators);
+// Rewrite the selected part of each row, leaving the line breaks in place.
+function mapArea(buffer, area, map) {
+  // Apply from the bottom so that earlier positions stay valid.
+  for (let index = area.endRow; index >= area.startRow; index--) {
+    const row = buffer.lines[index];
+    const from = Math.max(area.from, row.start);
+    const to = Math.min(area.to, row.end);
+    if (to > from) mapText(buffer, row, from, to, map);
+  }
+  buffer.move(area.from);
+}
+
+function toggle(buffer, register, area) {
+  mapArea(buffer, area, toggleCase);
+}
+
+// r overwrites every selected character with the one typed after it.
+function replace(buffer, register, area, command) {
+  mapArea(buffer, area, (text) => command.char.repeat(Array.from(text).length));
+}
+
+// Each operator returns "insert" when it leaves the editor in Insert mode.
+const operators = {
+  d: remove,
+  x: remove,
+  Delete: remove,
+  Backspace: remove,
+  y: yank,
+  c: change,
+  p: paste,
+  J: join,
+  "~": toggle,
+};
+
+// r is not in the table: it waits for the character to write.
+export const selectionEdits = [...Object.keys(operators), "r"];
 
 // . repeats a Visual change over an area of the same size.
 function areaSize(lines, { linewise, startRow, endRow, from, to }) {
@@ -125,9 +163,15 @@ function areaOfSize({ lines, cursor }, { linewise, rows, width }) {
   return { linewise, startRow, endRow, from: cursor, to };
 }
 
+function apply(buffer, register, command, area) {
+  const count = Number(command.pending) || 1;
+  if (command.key === "r") return replace(buffer, register, area, command);
+  return operators[command.key](buffer, register, area, count);
+}
+
 function runOperator(buffer, register, command, area) {
   const tracked = trackChanges(buffer);
-  const result = operators[command.key](tracked, register, area, Number(command.pending) || 1);
+  const result = apply(tracked, register, command, area);
   recordChange(register, tracked, { ...command, selection: areaSize(buffer.lines, area) }, result ?? "normal");
   return result ?? null;
 }
@@ -137,7 +181,7 @@ export function repeatSelection(buffer, register, count) {
   const { change } = register;
   if (count !== null) change.pending = String(count);
   const area = areaOfSize(buffer, change.selection);
-  const result = operators[change.key](buffer, register, area, Number(change.pending) || 1);
+  const result = apply(buffer, register, change, area);
   return result === "insert" ? insertAgain(buffer, change.text) : "normal";
 }
 
@@ -150,32 +194,66 @@ function selectionChanged(buffer, range, previous) {
   return previous && (range.from !== buffer.from || range.to !== buffer.to);
 }
 
+// A mouse or native selection supersedes a previous keyboard selection.
+function madeNatively(buffer, previous, range) {
+  return !previous || selectionChanged(buffer, range, previous);
+}
+
+// The selected area a key acts on.
+function currentArea(buffer, previous, range) {
+  return madeNatively(buffer, previous, range) ? nativeArea(buffer) : range;
+}
+
+// r keeps the selection while it waits for the character to write.
+function awaitReplacement(buffer, visual, previous, range) {
+  if (madeNatively(buffer, previous, range) && buffer.from !== buffer.to) {
+    const { from, to, endRow } = nativeArea(buffer);
+    const row = buffer.lines[endRow];
+    Object.assign(visual, { anchor: from, head: characterLeft(row, Math.min(to, row.end)), linewise: false });
+  }
+  visual.pending = (visual.pending ?? "") + "r";
+  return selectVisualRange(buffer, visual);
+}
+
+// The key that completes r. Escape and other named keys cancel it.
+function finishReplacement(buffer, register, key, visual, area) {
+  const pending = visual.pending.slice(0, -1);
+  if (Array.from(key).length === 1) return runOperator(buffer, register, { key: "r", char: key, pending }, area);
+  visual.pending = null;
+  return selectVisualRange(buffer, visual);
+}
+
+// A key that arrives while no command is waiting for a character.
+function commandKey(buffer, key, previous, visual, range, register, normalKey) {
+  if (key === "r") return awaitReplacement(buffer, visual, previous, range);
+  if (selectionEdits.includes(key)) {
+    const command = { key, pending: visual.pending ?? "" };
+    return runOperator(buffer, register, command, currentArea(buffer, previous, range));
+  }
+  if (key === "Escape" || repeatsVisualMode(key, previous)) {
+    buffer.move(visual.head);
+    return null;
+  }
+  if (selectionChanged(buffer, range, previous)) return null;
+  if (key === "v" || key === "V") visual.linewise = key === "V";
+  else if (key === "o") [visual.anchor, visual.head] = [visual.head, visual.anchor];
+  else if (isMotionKey(key)) moveVisualHead(buffer, key, visual, register, normalKey);
+  return selectVisualRange(buffer, visual);
+}
+
 export function handleVisualKey(buffer, key, previous, register, normalKey) {
   const linewise = key === "V";
   const visual = previous || { anchor: buffer.cursor, head: buffer.cursor, linewise };
   const range = visualRange(buffer.lines, visual);
   if (!range) return null;
-  // A mouse or native selection supersedes a previous keyboard selection.
-  const changed = selectionChanged(buffer, range, previous);
-  // While f or t waits for its character, no key is a command.
-  const typing = awaitsCharacter(visual.pending);
-  if (!typing && selectionEdits.includes(key)) {
-    const area = changed || !previous ? nativeArea(buffer) : range;
-    return runOperator(buffer, register, { key, pending: visual.pending ?? "" }, area);
+  // While f, t or r waits for its character, no key is a command.
+  if (!awaitsCharacter(visual.pending)) {
+    return commandKey(buffer, key, previous, visual, range, register, normalKey);
   }
-  if (!typing && (key === "Escape" || repeatsVisualMode(key, previous))) {
-    buffer.move(visual.head);
-    return null;
-  }
-  if (changed) return null;
-  updateVisual(buffer, key, visual, register, normalKey);
+  if (selectionChanged(buffer, range, previous)) return null;
+  if (visual.pending.endsWith("r")) return finishReplacement(buffer, register, key, visual, range);
+  moveVisualHead(buffer, key, visual, register, normalKey);
   return selectVisualRange(buffer, visual);
-}
-
-function updateVisual(buffer, key, visual, register, normalKey) {
-  const typing = awaitsCharacter(visual.pending);
-  if (!typing && (key === "v" || key === "V")) visual.linewise = key === "V";
-  else if (typing || isMotionKey(key)) moveVisualHead(buffer, key, visual, register, normalKey);
 }
 
 function selectVisualRange(buffer, visual) {

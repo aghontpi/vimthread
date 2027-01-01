@@ -21,8 +21,8 @@ export function trackChanges(buffer) {
 export function recordChange(register, buffer, command, result) {
   const insert = result === "insert";
   if (!insert && (result !== "normal" || !buffer.changed)) return;
-  const { pending, key, selection } = command;
-  register.change = { pending, key, selection, text: "" };
+  const { pending, key, selection, char } = command;
+  register.change = { pending, key, selection, char, text: "" };
   register.insertedAt = insert ? buffer.position?.() : undefined;
 }
 

@@ -38,6 +38,8 @@ export interface VimRegister extends Partial<RegisterText> {
     pending: string;
     key: string;
     text: string;
+    /** The replacement typed after r in Visual mode. */
+    char?: string;
     /** The size of the Visual mode area the change covered. */
     selection?: { linewise: boolean; rows: number; width?: number };
   };
