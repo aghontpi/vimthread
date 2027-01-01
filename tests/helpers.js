@@ -2,7 +2,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { vi } from "vitest";
 
-import { isSelectionCommand, normalKey, visualKey } from "../src/index.js";
+import { endInsert, isSelectionCommand, normalKey, visualKey } from "../src/index.js";
 import { rawBuffer } from "../src/textarea.js";
 import { richBuffer } from "../src/tiptap.js";
 
@@ -56,6 +56,10 @@ export function makeEditor(kind, rows, extensions = [StarterKit]) {
       else editor.view.dispatch(editor.state.tr.insertText(text));
     },
     mode: () => mode,
+    escape: () => {
+      if (mode === "insert") endInsert(buffer(), register);
+      mode = "normal";
+    },
     lines: () => buffer().lines.map((line) => line.text),
     destroy: () => editor?.destroy(),
   };

@@ -33,6 +33,9 @@ export interface VimRegister extends Partial<RegisterText> {
   text?: string;
   linewise?: boolean;
   lines?: RegisterText[];
+  /** The last change, repeated by . */
+  change?: { pending: string; key: string; text: string };
+  insertedAt?: number;
   /** The last f, F, t or T search, repeated by ; and ,. */
   find?: { kind: "f" | "F" | "t" | "T"; char: string };
 }
@@ -50,6 +53,8 @@ export interface VimBuffer {
   /** Replaces text in place. Without it, r and J remove and then paste. */
   replace?(from: number, to: number, text: string): void;
   open(): void;
+  /** The live cursor after an edit. . needs it to type inserted text again. */
+  position?(): number;
   undo(): void;
   /** Optional so that existing custom adapters keep working. */
   redo?(): void;
@@ -81,6 +86,9 @@ export function normalKey(
   pending?: string | null,
   register?: VimRegister,
 ): NormalResult;
+
+/** Call when Insert mode ends so that . can type the same text again. */
+export function endInsert(buffer: VimBuffer, register: VimRegister): void;
 
 /** Handle one key in Visual mode. A null result exits Visual mode. */
 export function visualKey(

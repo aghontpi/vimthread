@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { isSelectionCommand, normalKey, visualKey } from "vimthread";
+import { endInsert, isSelectionCommand, normalKey, visualKey } from "vimthread";
 import { rawBuffer } from "vimthread/textarea";
 
 export default function VimTextarea({ initialText = "", onTextChange }) {
@@ -18,6 +18,7 @@ export default function VimTextarea({ initialText = "", onTextChange }) {
     if (mode === "Insert") {
       if (key === "Escape") {
         event.preventDefault();
+        endInsert(rawBuffer(currentTarget, onTextChange ?? (() => {})), register.current);
         setMode("Normal");
       }
       return;

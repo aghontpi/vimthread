@@ -63,9 +63,10 @@ For a verified tarball, see the [GitHub releases](https://github.com/aghontpi/vi
 | `D`                                       | Delete to the end of the line                                |
 | `p P`                                     | Paste after or before the cursor, or below or above the line |
 | `v V` followed by a motion and `y` or `d` | Select and yank or delete characters or lines                |
+| `.`                                       | Repeat the last change from Normal mode                      |
 | `u`, `Ctrl-r`                             | Undo and redo in the underlying editor when supported        |
 
-Counts work before motions, operators, `x`, `C`, `D`, `p`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. Counts do not repeat inserted text. Pass the pending result to `isSelectionCommand` so that the `v` in `fv` is read as the character to find. Operators also support `f F t T ; , ^` and `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Registers by name, text objects, search, and macros are currently outside the API. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
+Counts work before motions, operators, `x`, `C`, `D`, `p`, `u` and `Ctrl-r`, as in `3j`, `2dd`, `d3w` or `5G`. Counts do not repeat inserted text. Pass the pending result to `isSelectionCommand` so that the `v` in `fv` is read as the character to find. Operators also support `f F t T ; , ^` and `h l 0 b` and linewise `j k gg G`. Word motions distinguish letters, numbers and underscores from punctuation. The implementation is a Vim-inspired subset. Registers by name, text objects, search, and macros are currently outside the API. Call `endInsert(buffer, register)` when Insert mode ends, or `.` repeats a change without the text typed after it. Changes made in Visual mode are not repeated. Pass redo to `normalKey` as the key `"Ctrl-r"`. Raw textarea undo and redo depend on browser support for native editing commands.
 
 ## Structured editing
 
@@ -94,7 +95,7 @@ The component keeps a separate register for each editor and shows the active mod
 ## Use a textarea with npm
 
 ```js
-import { isSelectionCommand, normalKey, visualKey } from "vimthread";
+import { endInsert, isSelectionCommand, normalKey, visualKey } from "vimthread";
 import { rawBuffer } from "vimthread/textarea";
 
 const register = {};
@@ -111,6 +112,7 @@ input.addEventListener("keydown", (event) => {
   if (inserting) {
     if (event.key === "Escape") {
       event.preventDefault();
+      endInsert(buffer(), register);
       inserting = false;
     }
     return;
@@ -150,12 +152,17 @@ Use the same mode and key handling as the textarea example, replacing the buffer
 
 ## Test coverage
 
-The [74 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
+The [236 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
 
 | Area                                     | What the tests verify                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [Word motions](tests/end-motion.test.js) | Word endings, punctuation, blank lines, Unicode, and `e`, `de`, `ye`, and `ve`                          |
 | [Registers](tests/register.test.js)      | Character, word, and line edits, Visual selections, and paste after delete or yank with `ddp` and `yyp` |
+| [Change commands](tests/change.test.js)  | `c`, `cc`, `C`, `D` and entering Insert mode                                                            |
+| [Counts](tests/count.test.js)            | Counted motions, operators, edits, paste and undo                                                       |
+| [Find and join](tests/find.test.js)      | `^`, `f F t T`, `r` and `J`                                                                             |
+| [Redo](tests/redo.test.js)               | `Ctrl-r` in both adapters                                                                               |
+| [Repeat](tests/repeat.test.js)           | `.` after deletes, changes, inserts and pastes                                                          |
 | [Rich text](tests/structure.test.js)     | Lists, task checkboxes, hard breaks, and code blocks                                                    |
 | [Task editing](tests/taskPaste.test.js)  | Nested tasks, checked states, and deleting the last task in a list                                      |
 | [Custom schemas](tests/schema.test.js)   | List numbering, custom attributes, inline marks, and embedded nodes                                     |

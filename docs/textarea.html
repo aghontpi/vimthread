@@ -21,6 +21,9 @@ Third line</textarea
       } from "https://cdn.jsdelivr.net/npm/vimthread@0.3.1/src/index.js";
       import { rawBuffer } from "https://cdn.jsdelivr.net/npm/vimthread@0.3.1/src/textarea.js";
 
+      // A namespace import keeps this page working with releases that have no endInsert.
+      import * as vim from "https://cdn.jsdelivr.net/npm/vimthread@0.3.1/src/index.js";
+
       const input = document.querySelector("#editor");
       input.setSelectionRange(0, 0);
       const register = {};
@@ -37,6 +40,7 @@ Third line</textarea
         if (inserting) {
           if (event.key === "Escape") {
             event.preventDefault();
+            vim.endInsert?.(buffer(), register);
             inserting = false;
           }
           return;

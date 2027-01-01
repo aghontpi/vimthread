@@ -9,6 +9,9 @@ import {
   rangeTarget,
   rowIndex,
 } from "./motions.js";
+import { endInsert, insertAgain, recordChange, trackChanges, withCount } from "./repeat.js";
+
+export { endInsert };
 
 // Vim's unnamed register is shared by editor instances, including Raw view.
 export const vimRegister = {};
@@ -237,7 +240,7 @@ function continueCommand(buffer, register, command) {
   if (command.prefix) return jumpToRow(buffer, command);
 }
 
-export function normalKey(buffer, key, pending, register = vimRegister) {
+function runKey(buffer, key, pending, register) {
   const index = rowIndex(buffer.lines, buffer.cursor);
   const command = index < 0 ? null : parseCommand(key, pending);
   if (!command) return "normal";
@@ -251,6 +254,26 @@ export function normalKey(buffer, key, pending, register = vimRegister) {
     return "normal";
   }
   return editAtCursor(buffer, register, command);
+}
+
+function repeatChange(buffer, register, command) {
+  const { change } = register;
+  if (!change) return "normal";
+  change.pending = withCount(change, command.explicit ? command.count : null);
+  const result = runKey(buffer, change.key, change.pending, register);
+  return result === "insert" ? insertAgain(buffer, change.text) : result;
+}
+
+export function normalKey(buffer, key, pending, register = vimRegister) {
+  const command = parseCommand(key, pending);
+  // While an operator, f or r is waiting, "." is an ordinary character.
+  if (key === "." && command && !command.operator && !command.prefix) {
+    return repeatChange(buffer, register, command);
+  }
+  const tracked = trackChanges(buffer);
+  const result = runKey(tracked, key, pending, register);
+  if (command) recordChange(register, tracked, command, result);
+  return result;
 }
 
 function repeatEdit(count, edit) {
