@@ -162,13 +162,14 @@ function enterInsertMode(buffer, row, key) {
 }
 
 // A pending command is typed as: count, operator, count, prefix.
-const pendingShape = /^(\d*)([dyc]?)(\d*)([gfFtTr]?)$/;
+// The second count only follows an operator, so digits split one way only.
+const pendingShape = /^(\d*)(?:([dyc])(\d*))?([gfFtTr]?)$/;
 const maxCount = 9999;
 
 function parseCommand(key, pending) {
   const parts = (pending ?? "").match(pendingShape);
   if (!parts) return null;
-  const [, before, operator, after, prefix] = parts;
+  const [, before, operator = "", after = "", prefix] = parts;
   return {
     key,
     pending: pending ?? "",

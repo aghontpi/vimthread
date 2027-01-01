@@ -80,6 +80,13 @@ describe.each(["raw", "rich"])("Counts in %s mode", (kind) => {
 });
 
 describe("Counts for undo", () => {
+  it("parses a very long pending count quickly", () => {
+    const buffer = { lines: [{ start: 0, end: 0, text: "" }], cursor: 0 };
+    const started = performance.now();
+    expect(normalKey(buffer, "q", "9".repeat(100_000) + "x")).toBe("normal");
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it("repeats undo and redo", () => {
     const buffer = { lines: [{ start: 0, end: 0, text: "" }], cursor: 0, undo: vi.fn(), redo: vi.fn() };
     const press = (keys) => {

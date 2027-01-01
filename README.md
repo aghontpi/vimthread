@@ -21,7 +21,7 @@
 >
 > The command engine and both adapters total **7.61 kB gzipped**, excluding editor dependencies.
 >
-> **236 tests** cover motions, editing commands, paste, and rich-text structure. [See what’s tested](#test-coverage).
+> **237 tests** cover motions, editing commands, paste, and rich-text structure. [See what’s tested](#test-coverage).
 
 Vimthread is an independent project inspired by Vim.
 
@@ -184,7 +184,7 @@ Use the same mode and key handling as the textarea example, replacing the buffer
 
 ## Test coverage
 
-The [236 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
+The [237 package tests](tests) run on Node.js 22 and 24 in CI. Run `npm test` to check these behaviors locally. `npm run check` also runs ESLint, formatting and type checks. GitHub CodeQL scans JavaScript and TypeScript on pull requests, pushes to main and a weekly schedule.
 
 | Area                                     | What the tests verify                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
