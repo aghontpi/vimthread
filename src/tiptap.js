@@ -201,6 +201,7 @@ export function richBuffer(editor) {
   return {
     lines,
     cursor: selection.head,
+    snapshot: () => richBuffer(editor),
     from: selection.from,
     to: selection.to,
     select: (from, to) => editor.commands.setTextSelection({ from, to }),

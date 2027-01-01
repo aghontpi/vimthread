@@ -1,6 +1,6 @@
 // Visual mode: a selection that motions extend and operators act on.
 import { characterRight, isCursorMotion, rowIndex } from "./motions.js";
-import { applyLineOperator, removeLines, saveLines, saveRange } from "./operators.js";
+import { applyLineOperator, pasteCharacters, pasteLinewise, removeLines, saveLines, saveRange } from "./operators.js";
 import { insertAgain, recordChange, trackChanges } from "./repeat.js";
 
 // Vim includes the character under the cursor. Both editor APIs use an
@@ -59,8 +59,46 @@ function change(buffer, register, area) {
   return "insert";
 }
 
+// Put the register's lines where the selected lines were. Positions change with
+// each edit, so this needs a fresh snapshot between the paste and the removal.
+function replaceLines(buffer, register, incoming, area, count) {
+  const cursor = pasteLinewise(buffer, buffer.lines[area.startRow], incoming, true, count);
+  const current = buffer.snapshot();
+  const added = current.lines.length - buffer.lines.length;
+  saveLines(current, register, area.startRow + added, area.endRow + added);
+  removeLines(current, area.startRow + added, area.endRow + added);
+  buffer.move(cursor);
+}
+
+// Split the line where the selection was and put the register's lines between.
+function splitWithLines(buffer, register, incoming, area, count) {
+  remove(buffer, register, area);
+  buffer.move(area.from);
+  buffer.open();
+  const current = buffer.snapshot();
+  const row = current.lines[rowIndex(current.lines, current.cursor)];
+  pasteLinewise(current, row, incoming, true, count);
+}
+
+// p swaps the selection for the register, which then holds what was selected.
+function paste(buffer, register, area, count) {
+  if (!register.text && !register.linewise) return;
+  const incoming = { ...register };
+  if (incoming.linewise) {
+    // Without a snapshot there is no way to place lines after editing.
+    if (!buffer.snapshot) return;
+    const place = area.linewise ? replaceLines : splitWithLines;
+    place(buffer, register, incoming, area, count);
+    return;
+  }
+  if (area.linewise) change(buffer, register, area);
+  else remove(buffer, register, area);
+  const at = area.linewise ? buffer.lines[area.startRow].start : area.from;
+  pasteCharacters(buffer, incoming, at, count);
+}
+
 // Each operator returns "insert" when it leaves the editor in Insert mode.
-const operators = { d: remove, x: remove, Delete: remove, Backspace: remove, y: yank, c: change };
+const operators = { d: remove, x: remove, Delete: remove, Backspace: remove, y: yank, c: change, p: paste };
 
 export const selectionEdits = Object.keys(operators);
 

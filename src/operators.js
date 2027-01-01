@@ -44,21 +44,28 @@ export function removeLines(buffer, first, last) {
   else if (lines[last].end > lines[first].start) buffer.remove(lines[first].start, lines[last].end);
 }
 
-// Linewise pastes repeat the rows; character pastes insert the text again.
+// Linewise pastes repeat the rows.
+export function pasteLinewise(buffer, row, register, before, count) {
+  const lines = Array.from({ length: count }, () => register.lines).flat();
+  const pos = buffer.pasteLines(row, { ...register, lines }, before);
+  const cursor = pos + (lines[0].text.match(/^\s*/)?.[0].length ?? 0);
+  buffer.move(cursor);
+  return cursor;
+}
+
+// Character pastes insert the text again and leave the cursor on its end.
+export function pasteCharacters(buffer, register, pos, count) {
+  const end = buffer.pasteText(pos, register);
+  for (let i = 1; i < count; i++) buffer.pasteText(pos, register);
+  const width = /[\uDC00-\uDFFF]$/.test(register.text) ? 2 : 1;
+  buffer.move(Math.max(pos, pos + (end - pos) * count - width));
+}
+
 export function pasteRegister(buffer, register, before, count) {
   if (!register.text && !register.linewise) return;
   const row = buffer.lines[rowIndex(buffer.lines, buffer.cursor)];
-  if (register.linewise) {
-    const lines = Array.from({ length: count }, () => register.lines).flat();
-    const pos = buffer.pasteLines(row, { ...register, lines }, before);
-    buffer.move(pos + (lines[0].text.match(/^\s*/)?.[0].length ?? 0));
-  } else {
-    const pos = before ? buffer.cursor : characterRight(row, buffer.cursor);
-    const end = buffer.pasteText(pos, register);
-    for (let i = 1; i < count; i++) buffer.pasteText(pos, register);
-    const width = /[\uDC00-\uDFFF]$/.test(register.text) ? 2 : 1;
-    buffer.move(Math.max(pos, pos + (end - pos) * count - width));
-  }
+  if (register.linewise) pasteLinewise(buffer, row, register, before, count);
+  else pasteCharacters(buffer, register, before ? buffer.cursor : characterRight(row, buffer.cursor), count);
 }
 
 export function applyLineOperator(buffer, register, operator, target) {

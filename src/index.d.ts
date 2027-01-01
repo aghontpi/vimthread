@@ -61,6 +61,8 @@ export interface VimBuffer {
   /** Rewrites text within one row, keeping its formatting. ~ uses replace without it. */
   transform?(from: number, to: number, map: (text: string) => string): void;
   open(): void;
+  /** A fresh buffer after an edit. Visual p needs it to paste lines. */
+  snapshot?(): VimBuffer;
   /** The live cursor after an edit. . needs it to type inserted text again. */
   position?(): number;
   undo(): void;
