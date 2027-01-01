@@ -7,7 +7,15 @@ All notable user-facing changes are recorded here. Releases use `vX.Y.Z` tags.
 ### Added
 
 - **Commands** — Add `c`, `cc`, `cw`, `C`, `D`, `.`, `Ctrl-r`, counts, `^`, `r`, `J`, and `f F t T` with `;` and `,`.
-- **API** — Add `endInsert`, an optional `pending` argument to `isSelectionCommand`, and optional `redo`, `replace` and `position` adapter methods.
+- **Commands** — Add `s`, `S`, `X`, `Y` and `~`.
+- **Visual mode** — Add `c`, `p`, `o`, `J`, `r`, `~`, `>` and `<`. `.` repeats a Visual change over an area of the same size.
+- **Text objects** — Add `iw`, `aw`, `i"`, `a"`, `i'`, `a'`, `i(`, `a(`, `i{`, `a{`, `ip` and `ap` for `d`, `c`, `y` and Visual mode.
+- **API** — Add `endInsert`, an optional `pending` argument to `isSelectionCommand`, and optional `redo`, `replace`, `position`, `snapshot`, `transform` and `shift` adapter methods.
+
+### Updates
+
+- **Visual mode results** — `visualKey` returns `"insert"` after `c`, so hosts must enter Insert mode when it does.
+- **Native selections** — `isSelectionCommand` also claims `c`, `p`, `r`, `J`, `~`, `>` and `<` when text is selected.
 
 ## [0.3.1] - 2026-12-30
 

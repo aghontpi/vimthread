@@ -307,7 +307,7 @@ export function handleVisualKey(buffer, key, previous, register, normalKey) {
   const visual = previous || { anchor: buffer.cursor, head: buffer.cursor, linewise };
   const range = visualRange(buffer.lines, visual);
   if (!range) return null;
-  // While f, t or r waits for its character, no key is a command.
+  // While f, t, r, i or a waits for its character, no key is a command.
   if (!awaitsCharacter(visual.pending)) {
     return commandKey(buffer, key, previous, visual, range, register, normalKey);
   }

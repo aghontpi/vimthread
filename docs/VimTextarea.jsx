@@ -29,9 +29,12 @@ export default function VimTextarea({ initialText = "", onTextChange }) {
     const buffer = rawBuffer(currentTarget, onTextChange ?? (() => {}));
 
     if (visual.current || isSelectionCommand(buffer, key, pending.current)) {
-      visual.current = visualKey(buffer, key, visual.current, register.current);
+      const next = visualKey(buffer, key, visual.current, register.current);
+      const inserting = next === "insert";
+      visual.current = inserting ? null : next;
       pending.current = null;
-      setMode(visual.current ? "Visual" : "Normal");
+      if (inserting) setMode("Insert");
+      else setMode(next ? "Visual" : "Normal");
       return;
     }
 
