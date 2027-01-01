@@ -74,16 +74,16 @@
     }
   },
   "devDependencies": {
-    "@tiptap/core": "3.14.0",
-    "@tiptap/extension-list": "3.14.0",
-    "@tiptap/extension-task-item": "3.14.0",
-    "@tiptap/extension-task-list": "3.14.0",
-    "@tiptap/pm": "3.14.0",
-    "@tiptap/starter-kit": "3.14.0",
+    "@tiptap/core": "3.35.4",
+    "@tiptap/extension-list": "3.35.4",
+    "@tiptap/extension-task-item": "3.35.4",
+    "@tiptap/extension-task-list": "3.35.4",
+    "@tiptap/pm": "3.35.4",
+    "@tiptap/starter-kit": "3.35.4",
     "eslint": "10.17.0",
     "jsdom": "28.1.0",
     "prettier": "3.4.2",
     "typescript": "5.9.3",
-    "vitest": "4.0.18"
+    "vitest": "4.1.12"
   }
 }
