@@ -8,7 +8,8 @@ import {
   rangeTarget,
   rowIndex,
 } from "./motions.js";
-import { applyLineOperator, pasteRegister, saveRange } from "./operators.js";
+import { textObject } from "./objects.js";
+import { applyLineOperator, applyToObject, applyToRange, pasteRegister } from "./operators.js";
 import { endInsert, insertAgain, recordChange, trackChanges, withCount } from "./repeat.js";
 import { awaitsCharacter, handleVisualKey, repeatSelection, selectionEdits } from "./visual.js";
 
@@ -35,20 +36,29 @@ function applyRangeOperator(buffer, register, command) {
   const { key, operator } = command;
   const { cursor } = buffer;
   const end = rangeTarget(key, operator, { ...command, lines: buffer.lines, cursor });
-  const from = Math.min(cursor, end);
-  const to = Math.max(cursor, end);
-  if (!saveRange(buffer, register, from, to)) return;
-  if (operator === "y") buffer.move(from);
-  else buffer.remove(from, to);
+  applyToRange(buffer, register, operator, Math.min(cursor, end), Math.max(cursor, end));
 }
 
 function startsPrefix(key) {
   return key.length === 1 && "gfFtTr".includes(key);
 }
 
+// i and a after an operator wait for the object they name.
+function isObjectPrefix(key) {
+  return key === "i" || key === "a";
+}
+
+function applyObject(buffer, register, { key, operator, prefix, count }) {
+  const area = textObject(buffer, key, prefix === "a", count);
+  if (!area) return "normal";
+  applyToObject(buffer, register, operator, area);
+  return operator === "c" ? "insert" : "normal";
+}
+
 function applyOperator(buffer, register, command) {
   const { key, operator, prefix, pending } = command;
-  if (!prefix && startsPrefix(key) && key !== "r") return pending + key;
+  if (!prefix && ((startsPrefix(key) && key !== "r") || isObjectPrefix(key))) return pending + key;
+  if (isObjectPrefix(prefix)) return applyObject(buffer, register, command);
   const target = lineTarget(buffer, command);
   if (target !== undefined) applyLineOperator(buffer, register, operator, target);
   else if (!prefix && isRangeMotion(key)) applyRangeOperator(buffer, register, command);
@@ -83,14 +93,16 @@ function enterInsertMode(buffer, row, key) {
 }
 
 // A pending command is typed as: count, operator, count, prefix.
+// The prefixes i and a only name a text object, so they follow an operator.
 // The second count only follows an operator, so digits split one way only.
-const pendingShape = /^(\d*)(?:([dyc])(\d*))?([gfFtTr]?)$/;
+const pendingShape = /^(\d*)(?:([dyc])(\d*)([ia]?))?([gfFtTr]?)$/;
 const maxCount = 9999;
 
 function parseCommand(key, pending) {
   const parts = (pending ?? "").match(pendingShape);
   if (!parts) return null;
-  const [, before, operator = "", after = "", prefix] = parts;
+  const [, before, operator = "", after = "", object = "", motion] = parts;
+  const prefix = object || motion;
   return {
     key,
     pending: pending ?? "",
@@ -137,10 +149,7 @@ function applyFind(buffer, register, command) {
   if (!target) return "normal";
   const { operator } = command;
   if (!operator) buffer.move(target.position);
-  else if (saveRange(buffer, register, target.from, target.to)) {
-    if (operator === "y") buffer.move(target.from);
-    else buffer.remove(target.from, target.to);
-  }
+  else applyToRange(buffer, register, operator, target.from, target.to);
   return operator === "c" ? "insert" : "normal";
 }
 

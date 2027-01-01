@@ -1,6 +1,7 @@
 // Visual mode: a selection that motions extend and operators act on.
 import { joinLines, mapText, shiftRows, toggleCase } from "./edits.js";
 import { characterLeft, characterRight, isCursorMotion, rowIndex } from "./motions.js";
+import { textObject } from "./objects.js";
 import { applyLineOperator, pasteCharacters, pasteLinewise, removeLines, saveLines, saveRange } from "./operators.js";
 import { insertAgain, recordChange, trackChanges } from "./repeat.js";
 
@@ -233,6 +234,30 @@ function finishReplacement(buffer, register, key, visual, area) {
   return selectVisualRange(buffer, visual);
 }
 
+// Word objects grow the selection from its far end when it already has one.
+function extendByWord(lines, visual, around, count) {
+  const forward = visual.head >= visual.anchor;
+  const row = lines[rowIndex(lines, visual.head)];
+  const beyond = forward ? characterRight(row, visual.head) : characterLeft(row, visual.head);
+  const object = textObject({ lines, cursor: beyond }, "w", around, count);
+  if (object) visual.head = forward ? object.last : object.from;
+}
+
+// The key that completes i or a. Anything else cancels it.
+function selectObject(buffer, key, visual) {
+  const { lines } = buffer;
+  const around = visual.pending.endsWith("a");
+  const count = Number(visual.pending.slice(0, -1)) || 1;
+  visual.pending = null;
+  if (key === "w" && visual.anchor !== visual.head && !visual.linewise) {
+    extendByWord(lines, visual, around, count);
+  } else {
+    const object = textObject({ lines, cursor: visual.head }, key, around, count);
+    if (object) Object.assign(visual, { anchor: object.from, head: object.last, linewise: false });
+  }
+  return selectVisualRange(buffer, visual);
+}
+
 // A key that arrives while no command is waiting for a character.
 function commandKey(buffer, key, previous, visual, range, register, normalKey) {
   if (key === "r") return awaitReplacement(buffer, visual, previous, range);
@@ -245,10 +270,16 @@ function commandKey(buffer, key, previous, visual, range, register, normalKey) {
     return null;
   }
   if (selectionChanged(buffer, range, previous)) return null;
+  reshape(buffer, key, visual, register, normalKey);
+  return selectVisualRange(buffer, visual);
+}
+
+// Keys that change what is selected without editing it.
+function reshape(buffer, key, visual, register, normalKey) {
   if (key === "v" || key === "V") visual.linewise = key === "V";
   else if (key === "o") [visual.anchor, visual.head] = [visual.head, visual.anchor];
+  else if (key === "i" || key === "a") visual.pending = (visual.pending ?? "") + key;
   else if (isMotionKey(key)) moveVisualHead(buffer, key, visual, register, normalKey);
-  return selectVisualRange(buffer, visual);
 }
 
 export function handleVisualKey(buffer, key, previous, register, normalKey) {
@@ -262,6 +293,7 @@ export function handleVisualKey(buffer, key, previous, register, normalKey) {
   }
   if (selectionChanged(buffer, range, previous)) return null;
   if (visual.pending.endsWith("r")) return finishReplacement(buffer, register, key, visual, range);
+  if (/[ia]$/.test(visual.pending)) return selectObject(buffer, key, visual);
   moveVisualHead(buffer, key, visual, register, normalKey);
   return selectVisualRange(buffer, visual);
 }
@@ -290,5 +322,6 @@ function moveVisualHead(buffer, key, visual, register, normalKey) {
 }
 
 export function awaitsCharacter(pending) {
-  return /[fFtTr]$/.test(pending ?? "");
+  // i and a wait for the name of a text object.
+  return /[fFtTria]$/.test(pending ?? "");
 }

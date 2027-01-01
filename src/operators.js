@@ -87,3 +87,24 @@ export function applyLineOperator(buffer, register, operator, target) {
     buffer.move(Math.min(row.start + column, lastCharacter(row)));
   }
 }
+
+/** Delete, change or yank a character range. Returns false for an empty one. */
+export function applyToRange(buffer, register, operator, from, to) {
+  if (!saveRange(buffer, register, from, to)) return false;
+  if (operator === "y") buffer.move(from);
+  else buffer.remove(from, to);
+  return true;
+}
+
+/** Apply an operator to the area of a text object. */
+export function applyToObject(buffer, register, operator, area) {
+  if (area.linewise) {
+    const { start } = buffer.lines[area.startRow];
+    applyLineOperator({ ...buffer, cursor: start }, register, operator, area.endRow);
+    if (operator === "y") buffer.move(start);
+    return;
+  }
+  applyToRange(buffer, register, operator, area.from, area.to);
+  // c types inside an empty object, such as ci( on ().
+  if (operator === "c") buffer.move(area.from);
+}
